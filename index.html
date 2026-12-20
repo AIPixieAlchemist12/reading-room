@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reading room</title>
+<style>
+:root{color-scheme:light;
+--bg:#f6f0e9;--card:#fffcf8;--ink:#3a302d;--sub:#7f726b;
+--line:#ebe1d6;--fill:#efe6dc;--accent:#99586a;--accent-soft:rgba(153,88,106,.12);--good:#5b8a6b;
+--shadow:0 1px 2px rgba(70,45,40,.05),0 8px 24px rgba(90,60,55,.08);--glass:rgba(255,251,246,.76)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+main{max-width:1080px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 110px) max(16px,env(safe-area-inset-left,0px))}
+.view{display:none;animation:in .35s cubic-bezier(.2,.8,.2,1)}.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.date{color:var(--sub);font-size:15px;font-weight:600;margin:6px 4px 0}
+h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:2px 4px 18px;font-weight:700}
+h2{font-size:22px;letter-spacing:-.01em;margin:28px 4px 10px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2 button{font-size:17px;font-weight:500;color:var(--accent)}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:18px}
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:28px;color:#fff;padding:22px;min-height:300px;
+background:radial-gradient(110% 85% at 100% 0%,rgba(255,222,200,.42),transparent 58%),radial-gradient(90% 80% at 0% 100%,rgba(40,25,45,.45),transparent 60%),linear-gradient(150deg,#56465e,#7f6274 52%,#a98289);
+box-shadow:0 18px 40px rgba(86,60,80,.25)}
+.hero .top{display:flex;gap:18px;align-items:center}
+.ring{flex:none;width:118px;height:118px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .tr{stroke:rgba(255,255,255,.22)}.ring .fg{stroke:#fff;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:600;text-align:center;line-height:1.1}
+.ring b>span{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.big{font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.hero small{display:block;font-size:15px;opacity:.85;font-weight:500}
+.figs{display:grid;gap:12px}
+.goal{color:#fff;font-size:15px;font-weight:600;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:99px;min-height:36px;margin-top:4px}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:104px;margin-top:22px}
+.bars div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;max-width:22px;border-radius:6px 6px 3px 3px;background:rgba(255,255,255,.9);min-height:3px;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.bars i.dim{background:rgba(255,255,255,.28)}
+.bars span{font-size:13px;opacity:.8}
+.cap{font-size:15px;opacity:.85;margin-top:8px}
+/* reading carousel */
+.scroller{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 14px;margin:0 -4px;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.reading{scroll-snap-align:start;flex:0 0 min(340px,88%);display:flex;gap:14px;align-items:stretch}
+.reading .info{display:flex;flex-direction:column;gap:6px;flex:1}
+.reading .t{font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{color:var(--sub);font-size:15px}
+.bar{height:8px;border-radius:9px;background:var(--fill);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.step{display:flex;gap:8px;margin-top:auto}
+.pill{min-height:36px;padding:0 14px;border-radius:99px;background:var(--fill);font-size:15px;font-weight:600}
+.pill.acc{background:var(--accent);color:#fff}
+.pill:active,.spine:active,.cover:active{transform:scale(.96)}
+.pill,.spine,.cover{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+/* covers */
+.cover{flex:none;width:78px;aspect-ratio:2/3;border-radius:4px 10px 10px 4px;position:relative;overflow:hidden;color:var(--cv,#fff);padding:10px 8px 8px 14px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;
+box-shadow:0 10px 20px rgba(0,0,0,.22),0 2px 4px rgba(0,0,0,.18)}
+.cover::before{content:"";position:absolute;inset:0 auto 0 0;width:9px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.18) 60%,rgba(0,0,0,.08))}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.22),transparent 45%)}
+.cover b{font-size:13px;line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;position:relative}
+.cover span{font-size:13px;opacity:.85;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover.lg{width:132px;margin:0 auto}
+.cover.lg b{font-size:15px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:6px;min-height:150px;text-decoration:none;color:inherit}
+.tile .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;margin-bottom:6px}
+.tile b{font-size:17px}
+.tile .sub{flex:1}
+.cal-list{list-style:none;margin:0;padding:0}
+.cal-list li{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}
+.cal-list li:first-child{border-top:0}
+.cal-list .t{font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-list .w{color:var(--sub);font-size:15px;flex:none}
+.tile a,.tile button.lnk{color:var(--accent);font-weight:600;font-size:15px;text-decoration:none;text-align:left}
+/* notes */
+.compose{display:flex;gap:10px;align-items:flex-end}
+textarea{width:100%;border:0;background:var(--fill);border-radius:16px;padding:12px 14px;font-size:16px;resize:none;min-height:48px;max-height:180px}
+.send{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+.send:disabled{opacity:.35}
+.notes{list-style:none;margin:12px 0 0;padding:0}
+.notes li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
+.notes li:first-child{border-top:0}
+.chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--sub);display:grid;place-items:center;margin-top:-2px}
+.chk.on{background:var(--good);border-color:var(--good);color:#fff}
+.notes p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes .done p{color:var(--sub);text-decoration:line-through}
+.notes time{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+.empty{color:var(--sub);text-align:center;padding:22px 10px;font-size:15px}
+/* shelf */
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1 0 auto;min-height:36px;padding:0 12px;border-radius:9px;font-size:15px;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14);font-weight:600}
+.tools{display:flex;gap:10px;margin:12px 0 4px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 200px;min-height:40px;border:0;border-radius:12px;background:var(--fill);padding:0 14px;font-size:16px}
+.counts{color:var(--sub);font-size:15px;margin:8px 4px 0}
+.soon{scroll-snap-align:start;flex:0 0 min(300px,82%);display:flex;gap:14px;align-items:stretch;text-align:left}
+.soon .info{display:flex;flex-direction:column;gap:4px;flex:1}
+.soon .t{font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.when{align-self:flex-start;margin-top:auto;font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.when.out{background:#5b8a6b;color:#fff}
+/* library room */
+.room{position:relative;margin:calc(-18px - env(safe-area-inset-top,0px)) calc(50% - 50vw) 0;padding:calc(env(safe-area-inset-top,0px) + 54px) max(16px,calc((100vw - 1080px)/2 + 16px)) 0;
+color-scheme:dark;color:var(--ink);--ink:#f3e8de;--sub:#bba99f;--card:rgba(255,245,235,.16);--fill:rgba(255,245,235,.08);
+--wall:#2b2129;--wood:#5a4036;--woodhi:#6f5144;--back:#1b1417;--velvet:#7d978b;
+background:radial-gradient(70% 55% at 82% 78%,rgba(255,196,140,.16),transparent 70%),radial-gradient(60% 40% at 50% 0%,rgba(255,214,170,.08),transparent 70%),repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.022) 46px 48px),var(--wall);overflow:hidden}
+.lights{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 4px);height:40px;pointer-events:none}
+.lights svg{position:absolute;inset:0;width:100%;height:100%}
+.lights path{fill:none;stroke:light-dark(#6d5a48,#8a7666);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.bulb{position:absolute;width:9px;height:12px;margin:-2px 0 0 -4.5px;border-radius:50% 50% 45% 45%;background:#ffe7b8;box-shadow:0 0 12px 4px rgba(255,214,160,.45);animation:tw 2.6s ease-in-out infinite alternate}
+.bulb:nth-child(3n){background:#ffd6cc;box-shadow:0 0 12px 4px rgba(255,190,180,.4);animation-duration:3.1s}
+.bulb:nth-child(4n){animation-duration:2.1s;animation-delay:-1s}
+@keyframes tw{from{opacity:.55}to{opacity:1}}
+.roomhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;position:relative}
+.roomhead h1{margin-bottom:12px}
+.sign{flex:none;display:grid;place-items:center;text-align:center;min-width:96px;padding:10px 14px 9px;margin-bottom:14px;border-radius:10px;color:light-dark(#3b291e,#f3e4cc);
+background:light-dark(#f8efe0,#3a2b25);border:6px solid var(--wood);box-shadow:0 8px 18px rgba(60,30,10,.25),inset 0 0 0 1px rgba(0,0,0,.06);line-height:1.05;transform:rotate(1.5deg)}
+.sign b{font-size:30px;font-weight:700;letter-spacing:-.02em}.sign span{font-size:13px;font-weight:600;opacity:.8}
+.room .seg{background:rgba(255,245,235,.08)}
+.room .seg button[aria-pressed=true]{box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.room .search{background:rgba(255,245,235,.08)}
+.room .search::placeholder{color:#a99890}
+.room .sign{background:#f1e4d3;color:#3b2c25;border-color:#6f5144;box-shadow:0 8px 22px rgba(0,0,0,.4),0 0 30px rgba(255,214,170,.12)}
+.room .counts{color:light-dark(#6b5643,#b8a48f)}
+.roomgrid{display:grid;gap:18px;margin-top:14px;align-items:start}
+@media(min-width:900px){.roomgrid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.nook{order:1!important;position:sticky;top:20px;grid-template-columns:1fr!important}}
+.case{position:relative;background:linear-gradient(90deg,var(--woodhi),var(--wood) 12%,var(--wood) 88%,var(--woodhi));padding:16px 14px 0;border-radius:180px 180px 10px 10px/90px 90px 10px 10px;box-shadow:0 18px 30px rgba(50,25,10,.28)}
+.arch{height:74px;border-radius:170px 170px 0 0/80px 80px 0 0;background:radial-gradient(60% 90% at 50% 100%,light-dark(#5a3d2b,#2a1c16),var(--back));position:relative;overflow:hidden}
+.arch svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:70px}
+.inner{background:var(--back);padding-bottom:4px}
+.sh{display:flex;align-items:flex-end;gap:3px;height:176px;padding:0 10px;position:relative;border-bottom:13px solid var(--woodhi);
+box-shadow:inset 0 -18px 18px -12px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.08)}
+.sh::after{content:"";position:absolute;left:0;right:0;bottom:-13px;height:13px;background:linear-gradient(var(--woodhi),var(--wood))}
+.spine{flex:none;border-radius:3px 3px 1px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0 8px;position:relative;
+box-shadow:inset -4px 0 6px rgba(0,0,0,.28),inset 3px 0 4px rgba(255,255,255,.16),2px 0 3px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.spine::before,.spine::after{content:"";position:absolute;left:0;right:0;height:3px;background:rgba(255,215,140,.55)}
+.spine::before{top:14px}.spine::after{bottom:22px}
+.spine.plain::before,.spine.plain::after{display:none}
+.spine b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:calc(100% - 40px);margin-top:6px}
+.spine em{font-style:normal;font-size:13px;line-height:1}
+.spine .k{position:absolute;top:5px;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8}
+.spine.lean{transform:rotate(-8deg);transform-origin:0 100%;margin-left:18px}
+.spine:hover{transform:translateY(-6px)}.spine.lean:hover{transform:rotate(-8deg) translateY(-6px)}
+.spine.pull,.flat.pull{transform:translateY(-22px) scale(1.06)!important;z-index:2}
+.stack{display:flex;flex-direction:column-reverse;align-items:center;gap:1px;flex:none;margin:0 4px}
+.flat{display:block;height:22px;border-radius:2px;font-size:13px;font-weight:600;padding:0 8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:22px;
+box-shadow:inset 0 -3px 4px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.15),0 1px 2px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.deco{flex:none;align-self:flex-end;pointer-events:none}
+.nook{order:-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:end;position:relative;padding-bottom:6px}
+.nook button{display:block;width:100%;text-align:left}
+.nook svg{display:block;width:100%;height:auto;overflow:visible}
+.fl{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.3s ease-in-out infinite alternate}
+.fl.b{animation-duration:1.7s;animation-delay:-.6s}.fl.c{animation-duration:1.1s;animation-delay:-.3s}
+@keyframes flick{0%{transform:scaleY(1) skewX(0)}50%{transform:scaleY(1.14) skewX(3deg)}100%{transform:scaleY(.9) skewX(-3deg)}}
+.glow{animation:tw 2.2s ease-in-out infinite alternate}
+.roar .fl{animation-duration:.45s}.roar .glow{opacity:1}
+.tail{transform-box:fill-box;transform-origin:0% 100%;animation:swish 3s ease-in-out infinite}
+@keyframes swish{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+.cat.purr svg{animation:purr .5s ease-in-out 2}
+@keyframes purr{50%{transform:translateY(-4px) scale(1.04)}}
+.cap2{font-size:13px;color:light-dark(#6b5643,#b8a48f);margin:4px 2px 0;text-align:center}
+.cap2 b{display:block;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.altar{grid-column:1/-1;position:relative;margin:0 0 6px}
+.altar button{display:block;width:100%;text-align:left}
+.altar svg{display:block;width:100%;height:auto;overflow:visible}
+.altar .tcard{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.altar.drawn .tcard{transform:translateY(-10px) rotate(-6deg)}
+.altar .shine{animation:tw 3s ease-in-out infinite alternate}
+.tarot-cap{font-size:13px;color:#bba99f;text-align:center;margin:2px 0 0;min-height:18px}
+.tarot-cap b{color:var(--ink);font-weight:600}
+.tsheet .tart{width:min(220px,58vw);margin:6px auto 16px;border-radius:12px;overflow:hidden;background:#efe6d6;box-shadow:0 16px 34px rgba(60,35,55,.3),0 2px 6px rgba(60,35,55,.2);aspect-ratio:400/690}
+.tsheet .tart img{display:block;width:100%;height:100%;object-fit:cover}
+.tkeys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 16px}
+.tkeys span{font-size:13px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.tsec{padding:14px 16px}
+.tsec h4{margin:0 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.tsec p{margin:0;font-size:16px;line-height:1.45}
+.tnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.tnav button{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--accent);font-weight:600;font-size:15px}
+.tjump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px}
+.tjump button{flex:1 1 auto;min-height:40px;padding:0 8px;border-radius:99px;background:var(--card);font-size:14px;font-weight:600;color:var(--sub)}
+.tjump button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.tnav small{white-space:nowrap;color:var(--sub);font-size:13px}
+.floor{height:30px;margin:0 calc(-1*max(16px,calc((100vw - 1080px)/2 + 16px)));background:repeating-linear-gradient(90deg,light-dark(#b7875f,#4a3226) 0 120px,light-dark(#a9784f,#432d22) 120px 122px);box-shadow:inset 0 8px 10px -6px rgba(0,0,0,.35)}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:min(560px,100%);max-height:92%;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;z-index:21;
+transform:translate(-50%,105%);transition:transform .45s cubic-bezier(.2,.9,.25,1.05);padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 22px);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.sheet{visibility:hidden}.sheet.on{transform:translate(-50%,0);visibility:visible}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+.shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.shead h3{margin:0;font-size:17px;font-weight:600;flex:1;text-align:center}
+.shead button{color:var(--accent);font-size:17px;min-width:64px;min-height:44px}
+.shead .done{font-weight:600;text-align:right}.shead .cancel{text-align:left}
+.group{background:var(--card);border-radius:16px;margin:0 0 18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:50px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row label,.row .lb{flex:none;width:116px;color:var(--ink)}
+.row input,.row select{flex:1;border:0;background:none;min-height:48px;font-size:16px;text-align:right;padding:0}
+.row input:focus{outline:none}
+.row:focus-within{background:#fbf6f0}
+.glab{font-size:13px;color:var(--sub);margin:0 16px 6px}
+.hint{font-size:13px;color:var(--sub);margin:-10px 16px 18px}
+.big-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:14px;background:var(--card);color:var(--accent);font-weight:600;margin-bottom:12px}
+.big-btn.acc{background:var(--accent);color:#fff}
+.big-btn.red{color:light-dark(#c62828,#ff6961)}
+.big-btn:disabled{opacity:.5}
+.stars{display:flex;gap:4px;justify-content:flex-end;flex:1}
+.stars button{width:40px;height:44px;font-size:26px;color:var(--line);line-height:1}
+.stars button.on{color:#d2a54e}
+.range{flex:1;accent-color:var(--accent)}
+.status{font-size:13px;color:var(--sub);text-align:center;min-height:18px;margin:-4px 0 12px}
+.dtitle{text-align:center;margin:14px 0 4px;font-size:22px;font-weight:700;line-height:1.15}
+.dsub{text-align:center;color:var(--sub);margin-bottom:16px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.chips button{min-height:44px;border-radius:12px;background:var(--card);font-weight:600;font-size:15px}
+.chips button.now{color:var(--accent)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo .big-btn{min-height:56px;font-size:17px}
+/* tab bar */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;gap:4px;padding:6px;border-radius:99px;background:var(--glass);
+-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 8px 30px rgba(0,0,0,.18),inset 0 0 0 .5px light-dark(rgba(0,0,0,.08),rgba(255,255,255,.12));z-index:10}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:6px 10px;border-radius:99px;color:var(--sub);text-decoration:none;font-size:13px;font-weight:600}
+.tabs a svg{width:24px;height:24px}
+.tabs a[aria-current=page]{color:var(--accent);background:var(--accent-soft)}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(120,70,85,.35);z-index:11}
+@media(max-width:420px){.tabs a{min-width:66px}.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}}
+.banner{font-size:13px;color:var(--sub);text-align:center;margin:0 0 10px}
+.banner:empty{display:none}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-140%);background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:10px 18px;border-radius:99px;font-size:15px;font-weight:600;box-shadow:var(--shadow);transition:transform .45s cubic-bezier(.2,.9,.25,1.1);z-index:30}
+.toast.on{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* chaise avatar (day mug / evening wine) */
+.nook{grid-template-columns:minmax(0,.72fr) minmax(0,1.5fr)}
+.av{position:relative}
+.av #chaise{display:block;width:100%;padding:0;border-radius:18px;overflow:hidden}
+.av img{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;
+-webkit-mask-image:radial-gradient(75% 72% at 52% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(75% 72% at 52% 50%,#000 58%,transparent 100%);transition:opacity .5s}
+.av img.swap{opacity:0}
+.cat-spot{position:absolute!important;left:20%;top:62%;width:24%!important;height:26%;border-radius:50%}
+.cat-spot.purr{animation:purr .5s ease-in-out 2}
+.av-tog{position:absolute!important;right:2px;top:2px;width:auto!important;display:flex!important;align-items:center;gap:6px;min-height:34px;padding:0 11px;border-radius:99px;
+background:rgba(30,20,26,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f3e8de;font-size:13px;font-weight:600;border:1px solid rgba(255,245,235,.14)}
+.av-tog svg{width:15px!important;height:15px}
+/* vault + TBR */
+.vault-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 14px;border-radius:12px;background:rgba(255,245,235,.08);color:#d9c9bd;font-size:16px;text-align:left}
+.vault-btn small{margin-left:auto;font-size:13px;color:#a99890}
+.tbr-tag{display:block;margin-top:3px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#e9d9b8;text-align:center;white-space:nowrap}
+.drawer{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:12px 16px;border-radius:10px;text-align:left;color:#f1e4d3;
+background:linear-gradient(180deg,var(--woodhi),var(--wood));box-shadow:0 10px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.drawer .knob{flex:none;width:34px;height:12px;border-radius:6px;background:#c9a96a;box-shadow:inset 0 -2px 2px rgba(0,0,0,.3)}
+.drawer b{display:block;font-size:16px}.drawer span{font-size:13px;opacity:.8}
+.vrow{display:flex;gap:12px;align-items:center;width:100%;padding:11px 0;border-top:1px solid var(--line);text-align:left}
+.vrow:first-child{border-top:0}
+.vrow .vt{flex:1;min-width:0}
+.vrow .vt b{display:block;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow .vt span{display:block;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badges{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.bdg{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--fill);color:var(--sub);white-space:nowrap}
+.bdg.read{background:#5b8a6b;color:#fff}.bdg.reading{background:var(--accent);color:#fff}.bdg.want{background:var(--accent-soft);color:var(--accent)}.bdg.soon{background:#6d86a0;color:#fff}
+.vmore{font-size:13px;color:var(--sub);text-align:center;margin:10px 0 2px}
+.tsheet-list .cover{width:38px;height:56px;flex:none;font-size:7px}
+/* note book tag */
+.note-tag{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
+.note-tag select{flex:1;min-width:0;min-height:36px;border-radius:9px;background:var(--fill);color:var(--ink);border:0;padding:0 10px;font:inherit;font-size:15px}
+.ntag{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+</style>
+<style>
+#fab,[data-tab="notes"],#v-notes,#cal,#goal-btn,#banner,
+.card:has(#note-form),h2:has(+ .card #note-form),
+h2:has(+ .card #tri-open),.card:has(#tri-open),h2:has(+ .card #imp-file),.card:has(#imp-file),
+div:has(> h2 + .tiles #beauty),.step,#book-sheet #b-del,#book-sheet .group,#book-sheet .glab,#book-sheet .seg{display:none!important}
+#ro-asof{display:block;text-align:center;font-size:13px;opacity:.6;margin:18px 0 90px}
+</style>
+</head>
+<body>
+<main>
+<p class="banner" id="banner"></p>
+
+<section class="view" id="v-today">
+  <p class="date" id="today-date"></p>
+  <h1 id="hello">Good evening</h1>
+  <div class="grid two">
+    <div class="hero" id="hero">
+      <div class="top">
+        <div class="ring"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="fg" id="ring-fg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><b><span><span id="ring-n">0</span><small style="font-size:15px;opacity:.85;display:block;font-weight:600">of <i id="ring-goal" style="font-style:normal">24</i></small></span></b></div>
+        <div class="figs">
+          <div><div class="big" id="pages-n">0</div><small>pages read in <span id="yr1">2026</span></small></div>
+          <div><small id="books-line">0 books finished</small><button class="goal" id="goal-btn" type="button">Goal: 24 books</button></div>
+        </div>
+      </div>
+      <div class="bars" id="bars" aria-label="Pages read each month"></div>
+      <div class="cap" id="pace"></div>
+    </div>
+    <div>
+      <h2 style="margin-top:0">Reading now <button type="button" data-go="shelf">Shelf</button></h2>
+      <div class="scroller" id="reading"></div>
+    </div>
+  </div>
+
+  <div class="grid two" style="margin-top:12px">
+    <div>
+      <h2>Quick note</h2>
+      <div class="card">
+        <form class="compose" id="note-form">
+          <textarea id="note-text" rows="1" placeholder="Jot it down for your Mac"></textarea>
+          <button class="send" id="note-send" type="submit" aria-label="Save note" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+        <ul class="notes" id="notes-mini"></ul>
+      </div>
+    </div>
+    <div>
+      <h2>Your day</h2>
+      <div class="tiles">
+        <div class="card tile" id="cal" style="grid-column:1/-1;min-height:0">
+          <div class="ic" style="background:#c27a78"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <b>Calendar</b>
+          <ul class="cal-list" id="cal-list"></ul>
+          <span class="sub" id="cal-msg" style="flex:none">Loading your week\u2026</span>
+        </div>
+        <div class="card tile" id="beauty">
+          <div class="ic" style="background:#a8708c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/></svg></div>
+          <b>My routine</b>
+          <span class="sub" id="beauty-sub">Your skincare app, one tap away.</span>
+          <span id="beauty-act"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-shelf">
+  <div class="room" id="room">
+  <div class="lights" aria-hidden="true"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path id="wire" d=""/></svg><div id="bulbs"></div></div>
+  <div class="roomhead"><div><p class="date">Your library</p><h1>Bookshelf</h1></div>
+    <button type="button" class="sign" data-go="today" aria-label="Books read this year"><b id="sign-n">0</b><span>read in <span id="yr2">2026</span></span></button></div>
+  <button type="button" class="vault-btn" id="vault-open" aria-label="Search every book you own: have I read this?"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Have I read this?</span><small id="vault-n"></small></button>
+  <p class="counts" id="counts"></p>
+  <div class="roomgrid">
+    <div class="case"><div class="arch" aria-hidden="true"><svg viewBox="0 0 120 70"><path d="M60 0v18" stroke="#c9b08a" stroke-width="1.5"/><path d="M44 30h32l-4 16H48z" fill="#a98073"/><path d="M44 30h32v4H44z" fill="#8f6a5f"/><g fill="#7f9e7c"><path d="M50 30c-8 6-14 16-12 30 4-8 8-14 14-20z"/><path d="M70 30c8 6 14 16 12 34-4-10-8-16-13-22z"/><path d="M58 30c-2 10 0 22-4 34 6-8 8-20 6-34z" fill="#5d874b"/><path d="M62 30c4 8 6 16 4 26 4-6 4-16 0-26z"/></g><g fill="#7f9e7c"><ellipse cx="40" cy="46" rx="4" ry="2.2" transform="rotate(-30 40 46)"/><ellipse cx="82" cy="52" rx="4" ry="2.2" transform="rotate(30 82 52)"/><ellipse cx="54" cy="60" rx="3.6" ry="2" transform="rotate(-50 54 60)"/></g></svg></div><div class="inner" id="shelves"></div></div>
+    <div class="nook">
+      <div class="altar" id="altar"><button type="button" id="deck" aria-label="Draw today's tarot card"><svg viewBox="0 0 360 96" aria-hidden="true">
+        <defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+        <radialGradient id="orb" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#f6eefc" stop-opacity=".9"/><stop offset=".55" stop-color="#b9a6c9" stop-opacity=".45"/><stop offset="1" stop-color="#6d5a80" stop-opacity=".55"/></radialGradient></defs>
+        <rect x="6" y="80" width="348" height="9" rx="2" fill="var(--woodhi)"/><rect x="6" y="89" width="348" height="4" fill="var(--wood)"/>
+        <path d="M40 93v6M320 93v6" stroke="var(--wood)" stroke-width="4"/>
+        <g transform="translate(18 20)"><path d="M14 4c-2 12-1 22 2 34M18 2c2 12 1 24-1 36M10 8c0 10 2 20 5 30" stroke="#8b9a78" stroke-width="1.6" fill="none"/>
+          <g fill="#a99bc4"><circle cx="10" cy="8" r="2.2"/><circle cx="14" cy="4" r="2.2"/><circle cx="18" cy="2" r="2.2"/><circle cx="11" cy="13" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="12" cy="18" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g>
+          <rect x="4" y="34" width="22" height="26" rx="4" fill="url(#gl)" stroke="rgba(255,255,255,.25)"/><rect x="7" y="31" width="16" height="4" rx="1" fill="#b99b7a"/></g>
+        <g transform="translate(58 38)"><rect x="0" y="6" width="20" height="36" rx="4" fill="#c4a774" opacity=".35"/><rect x="0" y="6" width="20" height="36" rx="4" fill="url(#gl)" stroke="rgba(255,255,255,.25)"/><rect x="3" y="0" width="14" height="7" rx="2" fill="#7a5a48"/><rect x="4" y="18" width="12" height="9" rx="1" fill="#efe3cf" opacity=".85"/>
+          <rect x="24" y="16" width="16" height="26" rx="5" fill="#8fae9a" opacity=".4"/><rect x="24" y="16" width="16" height="26" rx="5" fill="url(#gl)" stroke="rgba(255,255,255,.25)"/><circle cx="32" cy="12" r="5" fill="#7a5a48"/></g>
+        <g transform="translate(110 50)" class="shine"><path d="M6 30l4-22 5 22z" fill="#e9e6f2" opacity=".85"/><path d="M14 30l6-30 6 30z" fill="#f6f3fb" opacity=".9"/><path d="M24 30l4-16 5 16z" fill="#ddd5ea" opacity=".85"/><path d="M20 0l-3 30M20 0l3 30" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/></g>
+        <g transform="translate(160 36)"><rect x="2" y="30" width="34" height="14" rx="2" fill="#5a4036"/>
+          <g fill="#b28190" stroke="#e8cf9a" stroke-width=".8"><rect x="6" y="12" width="24" height="34" rx="2" transform="rotate(-4 18 29)"/><rect x="7" y="10" width="24" height="34" rx="2"/></g>
+          <path d="M19 21l1.6 3.6 3.9.4-2.9 2.6.9 3.8-3.5-2-3.5 2 .9-3.8-2.9-2.6 3.9-.4z" fill="#e8cf9a"/>
+          <g class="tcard"><rect x="38" y="6" width="24" height="38" rx="2" fill="#f4ead8" stroke="#e8cf9a" stroke-width="1" transform="rotate(10 50 44)"/><g transform="rotate(10 50 44)"><circle cx="50" cy="20" r="6" fill="none" stroke="#c49a52" stroke-width="1.2"/><path d="M50 10v3M50 27v3M40 20h3M57 20h3M43 13l2 2M55 25l2 2M57 13l-2 2M45 25l-2 2" stroke="#c49a52" stroke-width="1"/><path d="M42 36h16" stroke="#b28190" stroke-width="1.4"/></g></g></g>
+        <g transform="translate(238 34)"><circle cx="20" cy="22" r="18" fill="url(#orb)"/><ellipse cx="14" cy="15" rx="5" ry="3" fill="#fff" opacity=".5" transform="rotate(-30 14 15)"/><path d="M6 44q14-10 28 0z" fill="#6f5144"/><rect x="4" y="43" width="32" height="3" rx="1.5" fill="#5a4036"/></g>
+        <g transform="translate(290 40)"><rect x="4" y="18" width="14" height="22" rx="2" fill="#efe3d4"/><path class="fl c" d="M11 17c-4-3-3-8 0-11 3 3 4 8 0 11z" fill="#fcd9a0"/><circle cx="11" cy="12" r="10" fill="#ffd7a0" opacity=".14"/>
+          <path d="M28 40l10-14 10 14z" fill="#9a8bb3" opacity=".85"/><path d="M38 26v14" stroke="#cfc4e0" stroke-width=".6"/></g>
+      </svg></button><p class="tarot-cap" id="tarot-cap">Tap the deck for today's card</p></div>
+      <div style="position:relative"><button type="button" id="fire" aria-label="Fireplace"><svg viewBox="0 0 200 200" aria-hidden="true">
+        <defs><radialGradient id="fg" cx="50%" cy="80%" r="60%"><stop offset="0" stop-color="#ffd29a" stop-opacity=".85"/><stop offset="1" stop-color="#f0a070" stop-opacity="0"/></radialGradient></defs>
+        <rect x="6" y="22" width="188" height="14" rx="3" fill="var(--woodhi)"/><rect x="14" y="36" width="172" height="164" fill="light-dark(#d8c8b2,#57473f)"/>
+        <g stroke="light-dark(#c4b29a,#4a3c35)" stroke-width="1.5"><path d="M14 70h172M14 104h172M14 138h172M14 172h172M60 36v34M140 36v34M100 70v34M40 104v34M160 104v34M100 138v34M60 172v28M140 172v28"/></g>
+        <path d="M46 200V118q0-44 54-44t54 44v82z" fill="#1d120e"/>
+        <ellipse class="glow" cx="100" cy="176" rx="50" ry="34" fill="url(#fg)"/>
+        <path class="fl" d="M100 184c-22-8-26-30-12-52 2 12 8 16 12 16-4-16 4-32 18-42-4 18 12 30 8 52-2 14-12 24-26 26z" fill="#eea06a"/>
+        <path class="fl b" d="M88 186c-12-6-14-20-6-32 2 8 6 10 8 10-2-10 2-18 10-24-2 12 8 20 4 32-2 8-8 14-16 14z" fill="#f5bf7e"/>
+        <path class="fl c" d="M112 186c-8-4-10-14-4-24 1 6 4 7 6 7-1-8 2-14 8-18-2 9 6 15 3 24-2 6-6 10-13 11z" fill="#fde2a6"/>
+        <rect x="66" y="182" width="70" height="10" rx="5" fill="#6b3f24" transform="rotate(-6 101 187)"/><rect x="70" y="184" width="64" height="9" rx="4.5" fill="#83502e" transform="rotate(7 102 188)"/>
+        <rect x="26" y="8" width="8" height="14" rx="2" fill="#f4ead8"/><path class="fl c" d="M30 8c-3-3-2-6 0-8 2 2 3 5 0 8z" fill="#ffc25a"/>
+        <rect x="166" y="4" width="8" height="18" rx="2" fill="#f4ead8"/><path class="fl" d="M170 4c-3-3-2-6 0-8 2 2 3 5 0 8z" fill="#ffc25a"/>
+        <rect x="88" y="2" width="26" height="20" rx="2" fill="var(--wood)"/><rect x="91" y="5" width="20" height="14" fill="light-dark(#f8efe0,#3a2b25)"/><path d="M92 17l6-6 4 4 3-3 5 5z" fill="#c98a5a"/>
+      </svg></button></div>
+      <div>
+        <div class="av" id="av"><button type="button" id="chaise" aria-label="You on the chaise: open what you're reading"><img id="av-img" src="avatars/day.jpg" alt="You on the chaise with a book, a drink and the cat" width="900" height="540" decoding="async"></button><button type="button" class="cat-spot" id="cat" aria-label="Pet the cat"></button><button type="button" class="av-tog" id="av-tog" aria-label="Switch between day and evening"></button></div>
+        <p class="cap2" id="nook-cap"></p>
+      </div>
+
+    </div>
+  </div>
+  <button type="button" class="drawer" id="vault-drawer"><i class="knob"></i><span><b>The book vault</b><span id="vault-line">Every older read, tucked away. Have I read this?</span></span></button>
+  <div class="floor"></div>
+  </div>
+  <h2>Which ones did you read this year?</h2>
+  <div class="card">
+    <button class="big-btn acc" type="button" id="tri-open" style="margin-bottom:8px">Sort out 2026 reads</button>
+    <p class="sub" id="tri-line" style="margin:4px 2px 0">One book at a time: tap This year or Earlier. Your ring and pages count fill in as you go.</p>
+  </div>
+  <h2>Bring in your history</h2>
+  <div class="card">
+    <label class="big-btn acc" for="imp-file" style="margin-bottom:8px">Import a Goodreads export (.csv)</label>
+    <input type="file" id="imp-file" accept=".csv,text/csv" hidden>
+    <p class="sub" id="imp-status" style="margin:4px 2px 0">In Goodreads on the web: My Books, then Import and export, then Export library. Download the file and pick it here. Books you already have are updated, not doubled.</p>
+  </div>
+</section>
+
+<section class="view" id="v-notes">
+  <p class="date">Waiting on your Mac</p>
+  <h1>Notes</h1>
+  <div class="card">
+    <form class="compose" id="note-form2">
+      <textarea id="note-text2" rows="2" placeholder="What's on your mind?"></textarea>
+      <button class="send" id="note-send2" type="submit" aria-label="Save note" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </form>
+    <label class="note-tag" for="note-book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Book<select id="note-book"></select></label>
+  </div>
+  <h2>Open <button type="button" id="copy-notes">Copy for Apple Notes</button></h2>
+  <div class="card"><ul class="notes" id="notes-open"></ul></div>
+  <h2>Done</h2>
+  <div class="card"><ul class="notes" id="notes-done"></ul></div>
+</section>
+</main>
+
+<button class="fab" id="fab" type="button" aria-label="Add a book"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<p id="ro-asof"></p>
+<nav class="tabs" aria-label="Sections">
+  <a href="#today" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>Today</a>
+  <a href="#shelf" data-tab="shelf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.8-1 3.6 15.4-3.8 1z"/></svg>Shelf</a>
+  <a href="#notes" data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Notes</a>
+</nav>
+
+<div class="veil" id="veil"></div>
+
+<div class="sheet" id="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-h">
+  <div class="grab"></div>
+  <div class="shead"><button type="button" class="cancel" data-close>Cancel</button><h3 id="add-h">Add a book</h3><button type="button" class="done" id="add-save">Add</button></div>
+  <label class="big-btn" for="add-photo" id="photo-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Snap the cover or barcode</label>
+  <input type="file" id="add-photo" accept="image/*" capture="environment" hidden>
+  <p class="status" id="add-status"></p>
+  <div class="group">
+    <div class="row"><label for="add-title">Title</label><input id="add-title" autocomplete="off" placeholder="Required"></div>
+    <div class="row"><label for="add-author">Author</label><input id="add-author" autocomplete="off" placeholder="Optional"></div>
+    <div class="row"><label for="add-pages">Pages</label><input id="add-pages" type="number" inputmode="numeric" min="1" placeholder="e.g. 320"></div>
+  </div>
+  <button class="big-btn" type="button" id="add-fill">Fill in author and pages with Claude</button>
+  <p class="glab">Format</p>
+  <div class="seg" id="add-format" role="group" aria-label="Format" style="margin-bottom:18px">
+    <button type="button" data-v="physical" aria-pressed="true">On my shelf</button>
+    <button type="button" data-v="kindle" aria-pressed="false">Kindle</button>
+  </div>
+  <p class="glab">Status</p>
+  <div class="seg" id="add-status-seg" role="group" aria-label="Status" style="margin-bottom:18px">
+    <button type="button" data-v="reading" aria-pressed="true">Reading</button>
+    <button type="button" data-v="want" aria-pressed="false">Want to read</button>
+    <button type="button" data-v="read" aria-pressed="false">Read</button>
+  </div>
+  <div class="group" id="add-finished-g" hidden>
+    <div class="row"><label for="add-finished">Finished</label><input id="add-finished" type="date"></div>
+  </div>
+</div>
+
+<div class="sheet tsheet" id="tarot-sheet" role="dialog" aria-modal="true" aria-labelledby="t-h"></div>
+<div class="sheet" id="book-sheet" role="dialog" aria-modal="true" aria-labelledby="b-title"></div>
+<div class="sheet" id="tbr-sheet" role="dialog" aria-modal="true" aria-labelledby="tbr-h">
+  <div class="grab"></div>
+  <div class="shead"><span style="min-width:64px"></span><h3 id="tbr-h">To be read</h3><button type="button" class="done" data-close>Done</button></div>
+  <div id="soon-wrap"><p class="glab">Coming soon in your series</p>
+  <div class="scroller" id="soon"></div>
+  <p class="hint" id="soon-line" style="margin:0 4px 18px"></p></div>
+  <p class="glab" id="tbr-lab">Want to read</p>
+  <div class="group tsheet-list" style="padding:0 16px" id="tbr-list"></div>
+</div>
+<div class="sheet" id="vault-sheet" role="dialog" aria-modal="true" aria-labelledby="v-h">
+  <div class="grab"></div>
+  <div class="shead"><span style="min-width:64px"></span><h3 id="v-h">Book vault</h3><button type="button" class="done" data-close>Done</button></div>
+  <input class="search" id="vq" type="search" placeholder="Title, author or series" aria-label="Have I read this? Search by title, author or series" autocomplete="off" style="margin-bottom:14px">
+  <p class="glab" id="v-lab"></p>
+  <div class="group" style="padding:0 16px" id="v-list"></div>
+</div>
+
+<div class="sheet" id="goal-sheet" role="dialog" aria-modal="true" aria-labelledby="g-h">
+  <div class="grab"></div>
+  <div class="shead"><button type="button" class="cancel" data-close>Cancel</button><h3 id="g-h">Reading goal</h3><button type="button" class="done" id="goal-save">Save</button></div>
+  <div class="group">
+    <div class="row"><label for="goal-in">Books this year</label><input id="goal-in" type="number" inputmode="numeric" min="1" max="500"></div>
+  </div>
+  <p class="glab">Beauty app</p>
+  <div class="group">
+    <div class="row"><label for="beauty-in">Link</label><input id="beauty-in" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></div>
+  </div>
+  <p class="hint">Paste the address of your routine app so the tile opens it.</p>
+</div>
+
+<div class="sheet" id="tri-sheet" role="dialog" aria-modal="true" aria-labelledby="tri-h">
+  <div class="grab"></div>
+  <div class="shead"><button type="button" class="cancel" id="tri-undo">Undo</button><h3 id="tri-h">Read in 2026?</h3><button type="button" class="done" data-close>Done</button></div>
+  <p class="status" id="tri-prog"></p>
+  <div id="tri-body"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{const data=fetch('data.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>({books:[]}));
+const snap=(id,d)=>({id,exists:d!=null,data:()=>d,metadata:{fromCache:false}});
+const db={collection:name=>({onSnapshot:(cb)=>{data.then(j=>{const rows=name==='books'?(j.books||[]):[];cb({docs:rows.map(b=>snap(b.id,b)),metadata:{fromCache:false}})});return()=>{}}}),
+  doc:path=>({onSnapshot:(cb)=>{data.then(j=>cb(snap(path,path==='settings/series'?j.series:path==='settings/main'&&j.settings&&Object.keys(j.settings).length?j.settings:null)));return()=>{}},set:()=>Promise.resolve(),update:()=>Promise.resolve(),delete:()=>Promise.resolve()})};
+window.claude={use:n=>Promise.resolve(n==='db'?db:null)};
+data.then(j=>{const el=document.getElementById('ro-asof');if(el&&j.at)el.textContent='Updated '+new Date(j.at+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})});
+if(!location.hash)location.hash='#shelf';})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const YEAR=new Date().getFullYear();
+const MONTHS=['J','F','M','A','M','J','J','A','S','O','N','D'];
+const fmtN=n=>Number(n||0).toLocaleString();
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const hueOf=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h%360};
+const PAL=[['#6e3a48','#f6e7dc'],['#3f5a4a','#f1e8d8'],['#3b4a66','#f1e8d8'],['#c9ad74','#2e2416'],['#e8dcc8','#3a2e24'],['#5e4766','#f3e6dc'],['#3d625f','#f1e8d8'],['#a3727c','#fff6ee'],['#3a3438','#eadcc4'],['#8a9c84','#24301f'],['#d2a9a6','#3a2224'],['#6d86a0','#fff'],['#8c5a5f','#f6e7dc'],['#dcc6a6','#3a2a1c']];
+const pal=b=>PAL[(b.hue??hueOf(b.title))%PAL.length];
+const coverBg=b=>{const c=pal(b)[0];return `linear-gradient(155deg,${c},color-mix(in srgb,${c} 62%,#000))`};
+const spineBg=b=>{const c=pal(b)[0];return `linear-gradient(90deg,color-mix(in srgb,${c} 80%,#000),${c} 30%,color-mix(in srgb,${c} 88%,#fff) 55%,${c} 75%,color-mix(in srgb,${c} 70%,#000))`};
+
+const S={books:[],notes:[],settings:{goal:24,beautyUrl:''},filter:'all',fmt:'any',q:'',add:{format:'physical',status:'reading'},open:null};
+let db=null,local=false;
+
+/* ---------- storage ---------- */
+const LS='dash.v1';
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({books:S.books,notes:S.notes,settings:S.settings}))}catch(e){}};
+const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.books=d.books||[];S.notes=d.notes||[];S.settings={...S.settings,...(d.settings||{})}}}catch(e){}};
+const queues={};
+function put(path,data){
+  if(local||!db){saveLocal();return}
+  queues[path]=(queues[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{toast(e?.code==='quota_exceeded'?'Storage is full':'Couldn\u2019t save. Try again.')});
+}
+function del(path){
+  if(local||!db){saveLocal();return}
+  queues[path]=(queues[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(()=>toast('Couldn\u2019t delete. Try again.'));
+}
+const saveBook=b=>{b.updated=Date.now();put('books/'+b.id,JSON.parse(JSON.stringify(b)))};
+const saveNote=n=>put('notes/'+n.id,{...n});
+const saveSettings=()=>put('settings/main',{...S.settings});
+
+/* ---------- reading math ---------- */
+const inYear=d=>typeof d==='string'&&d.startsWith(String(YEAR));
+function logPages(b,delta,day=ymd()){
+  if(!delta)return;b.log=Array.isArray(b.log)?b.log:[];
+  const last=b.log[b.log.length-1];
+  if(last&&last.d===day)last.p+=delta;else b.log.push({d:day,p:delta});
+}
+function setPage(b,page){
+  const max=b.pages||99999;page=Math.max(0,Math.min(max,Math.round(page)||0));
+  logPages(b,page-(b.page||0));b.page=page;
+  if(b.pages&&page>=b.pages&&b.status!=='read'){b.status='read';b.finished=ymd();toast('Finished! \u2014 '+b.title)}
+  else if(page>0&&b.status==='want')b.status='reading';
+}
+function stats(){
+  const read=S.books.filter(b=>b.status==='read'&&inYear(b.finished));
+  const months=Array(12).fill(0);let pages=0;
+  for(const b of S.books)for(const l of (b.log||[]))if(inYear(l.d)){pages+=l.p;months[+l.d.slice(5,7)-1]+=l.p}
+  return{books:read.length,pages:Math.max(0,pages),months:months.map(m=>Math.max(0,m))};
+}
+
+/* ---------- render ---------- */
+function coverHTML(b,cls=''){return `<span class="cover ${cls}" style="background:${coverBg(b)};--cv:${pal(b)[1]}"><b>${esc(b.title)}</b><span>${esc(b.author||'')}</span></span>`}
+
+function renderToday(){
+  const now=new Date(),hr=now.getHours();
+  $('today-date').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  $('hello').textContent=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+  const st=stats(),goal=S.settings.goal||24;
+  $('ring-n').textContent=st.books;$('ring-goal').textContent=goal;
+  $('ring-fg').style.strokeDashoffset=326.7*(1-Math.min(1,st.books/goal));
+  $('pages-n').textContent=fmtN(st.pages);$('yr1').textContent=YEAR;
+  $('books-line').textContent=st.books===1?'1 book finished':st.books+' books finished';
+  $('goal-btn').textContent='Goal: '+goal+' books';
+  const mx=Math.max(1,...st.months),cm=now.getMonth();
+  $('bars').innerHTML=st.months.map((m,i)=>`<div title="${fmtN(m)} pages"><i class="${i>cm?'dim':''}" style="height:${Math.max(3,Math.round(m/mx*72))}px"></i><span>${MONTHS[i]}</span></div>`).join('');
+  const dayOfYear=Math.floor((now-new Date(YEAR,0,1))/864e5)+1,expected=goal*dayOfYear/(YEAR%4===0?366:365);
+  const diff=Math.round(st.books-expected);
+  $('pace').textContent=st.books>=goal?'Goal reached. Everything from here is a bonus.':
+    diff>=1?`${diff} ${diff===1?'book':'books'} ahead of pace for ${goal}.`:
+    diff<=-3?`${goal-st.books} to go to reach ${goal}. Every page still counts.`:diff<=-1?`${-diff} ${diff===-1?'book':'books'} behind pace for ${goal}. A long weekend fixes that.`:`Right on pace for ${goal} books this year.`;
+
+  const r=S.books.filter(b=>b.status==='reading').sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('reading').innerHTML=r.length?r.map(b=>{
+    const pct=b.pages?Math.round((b.page||0)/b.pages*100):0;
+    return `<div class="card reading"><button type="button" data-book="${esc(b.id)}" aria-label="Open ${esc(b.title)}">${coverHTML(b)}</button>
+    <div class="info"><span class="t">${esc(b.title)}</span><span class="sub">${b.pages?`Page ${fmtN(b.page||0)} of ${fmtN(b.pages)} \u00b7 ${pct}%`:'Add a page count to track progress'}</span>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="step"><button type="button" class="pill" data-inc="10" data-id="${esc(b.id)}">+10</button><button type="button" class="pill" data-inc="25" data-id="${esc(b.id)}">+25</button><button type="button" class="pill acc" data-book="${esc(b.id)}">Log</button></div></div></div>`}).join('')
+    :`<div class="card reading" style="flex-basis:100%"><div class="info"><span class="t">Nothing on the go</span><span class="sub">Add the book on your nightstand or Kindle and log pages as you read.</span><div class="step"><button type="button" class="pill acc" data-add>Add a book</button></div></div></div>`;
+
+  const url=S.settings.beautyUrl;
+  if(/^https:\/\//i.test(url||'')){$('beauty-act').innerHTML=`<a href="${esc(url)}" target="_blank" rel="noopener">Open my routine \u2192</a>`;$('beauty-sub').textContent='Today\u2019s steps live there for now.'}
+  else{$('beauty-act').innerHTML=`<button type="button" class="lnk" data-goal>Add its link</button>`;$('beauty-sub').textContent='Your skincare app, one tap away.'}
+  renderNotes();
+}
+
+function noteLi(n){
+  const when=new Date(n.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
+  return `<li class="${n.done?'done':''}"><button type="button" class="chk ${n.done?'on':''}" data-note="${esc(n.id)}" aria-label="${n.done?'Mark open':'Mark done'}">${n.done?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button><div style="flex:1"><p>${esc(n.text)}</p>${bookName(n.book)?`<span class="ntag">${esc(bookName(n.book))}</span><br>`:''}<time>${esc(when)}</time></div>${n.done?`<button type="button" class="pill" data-delnote="${esc(n.id)}" aria-label="Delete note">Delete</button>`:''}</li>`;
+}
+const bookName=id=>{const b=id&&S.books.find(x=>x.id===id);return b?String(b.title).replace(/\s*\(.*\)\s*$/,''):''};
+function renderBookPick(){const sel=$('note-book');if(!sel)return;const reading=S.books.filter(b=>b.status==='reading').sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const yr=S.books.filter(b=>b.status==='read'&&inYear(b.finished)).sort((a,b)=>(b.finished||'').localeCompare(a.finished||''));
+  const tb=S.books.filter(b=>b.status==='want'&&!b.upcoming).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  const cur=S.noteBook!==undefined?S.noteBook:(reading[0]?.id||'');
+  const o=b=>`<option value="${esc(b.id)}"${b.id===cur?' selected':''}>${esc(bookName(b.id))}</option>`;
+  const g=(l,a)=>a.length?`<optgroup label="${l}">${a.map(o).join('')}</optgroup>`:'';
+  sel.innerHTML=`<option value=""${cur?'':' selected'}>No book</option>`+g('Reading now',reading)+g('Read in '+YEAR,yr)+g('Want to read',tb)}
+function renderNotes(){renderBookPick();
+  const open=S.notes.filter(n=>!n.done).sort((a,b)=>b.at-a.at),done=S.notes.filter(n=>n.done).sort((a,b)=>b.at-a.at);
+  $('notes-mini').innerHTML=open.slice(0,3).map(noteLi).join('')||'';
+  $('notes-open').innerHTML=open.map(noteLi).join('')||'<li class="empty" style="display:block">All clear. New notes show up here and on your Mac.</li>';
+  $('notes-done').innerHTML=done.slice(0,30).map(noteLi).join('')||'<li class="empty" style="display:block">Tick a note once it\u2019s handled.</li>';
+}
+
+function renderShelf(){
+  const older=S.books.filter(b=>!(b.status==='reading'||b.status==='want'||(b.status==='read'&&inYear(b.finished))));
+  const tbr=S.books.filter(b=>b.status==='want').sort((a,b)=>(b.upcoming?1:0)-(a.upcoming?1:0)||(b.updated||0)-(a.updated||0));
+  const list=S.books.filter(b=>b.status==='reading'||(b.status==='read'&&inYear(b.finished)))
+    .sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1)||(b.finished||'').localeCompare(a.finished||'')||(a.title||'').localeCompare(b.title||''));
+  const nr=list.filter(b=>b.status==='reading').length;
+  $('counts').textContent=S.books.length?`${list.length-nr} read in ${YEAR} \u00b7 ${nr} reading \u00b7 ${tbr.length} to read \u00b7 ${older.length} in the vault`:'';
+  $('vault-n').textContent=S.books.length?fmtN(S.books.length)+' books':'';
+  $('vault-line').textContent=older.length?`${fmtN(older.length)} older reads tucked away. Have I read this?`:'Older reads land here once a new year starts.';
+  if(!list.length&&!tbr.length){$('shelves').innerHTML=`<div class="sh" style="align-items:center;justify-content:center;color:#e9d9b8;text-align:center;font-size:15px">${S.books.length?'No books match.':'An empty shelf, waiting. Tap + to add your first book.'}</div>`;return}
+  const W=($('shelves').clientWidth||340)-20,rows=[];let row=[],used=0;
+  const DECO=[`<svg class="deco" width="34" height="46" viewBox="0 0 34 46"><path d="M7 28h20l-3 18H10z" fill="#a98073"/><path d="M17 28C9 22 6 12 9 4c4 8 6 14 8 24zM17 28c8-6 11-15 8-24-4 8-6 14-8 24z" fill="#7f9e7c"/><path d="M17 28c0-10 1-18 0-26-2 8-2 18 0 26z" fill="#5d874b"/></svg>`,
+    `<svg class="deco" width="22" height="52" viewBox="0 0 22 52"><rect x="5" y="20" width="12" height="32" rx="2" fill="#f4ead8"/><path class="fl" d="M11 18c-5-4-4-10 0-14 4 4 5 10 0 14z" fill="#fcd9a0"/></svg>`,
+    `<svg class="deco" width="30" height="40" viewBox="0 0 30 40"><circle cx="15" cy="16" r="13" fill="#3e6f8a"/><path d="M6 10c6 2 6 8 2 12M18 4c-2 6 4 8 8 6M14 20c4 2 6 6 4 10" stroke="#9cc08a" stroke-width="3" fill="none"/><path d="M15 29v6M8 37h14" stroke="#c9a24a" stroke-width="3"/></svg>`];
+  const items=[];let i=0;const tbrItem=tbr.length?{k:'tbr',bs:tbr.slice(0,4),n:tbr.length,w:118}:null;
+  while(i<list.length){const b=list[i],h=hueOf(b.id);
+    if(h%9===4&&i+2<list.length){const st=list.slice(i,i+Math.min(3,2+h%2));items.push({k:'stack',bs:st,w:118});i+=st.length;continue}
+    items.push({k:'b',b,w:Math.max(24,Math.min(44,b.pages?Math.round(16+b.pages/22):24+h%16)),lean:h%13===5});i++}
+  if(tbrItem)items.push(tbrItem);
+  for(const it of items){const w=it.w+(it.lean?16:0)+3;if(used+w>W-(rows.length%2?0:38)&&row.length){rows.push(row);row=[];used=0}row.push(it);used+=w}
+  if(row.length)rows.push(row);
+  const sp=b=>{const [c,ink]=pal(b),h=hueOf(b.id);return `background:${spineBg(b)};color:${ink}`};
+  const lab=b=>`${esc(b.title)}, ${b.status==='want'?'want to read':b.status}${b.format==='kindle'?', Kindle':''}`;
+  const short=b=>esc(String(b.title).replace(/\s*\(.*\)\s*$/,'')||b.title);
+  $('shelves').innerHTML=rows.map((r,ri)=>{const html=r.map(it=>it.k==='tbr'?`<div class="stack">${it.bs.map((b,j)=>`<button type="button" class="flat" data-tbr="1" style="width:${108-j*8}px;${sp(b)}" aria-label="To-be-read pile, ${it.n} books">${short(b)}</button>`).join('')}<span class="tbr-tag">TBR · ${it.n}</span></div>`:it.k==='stack'?`<div class="stack">${it.bs.map((b,j)=>`<button type="button" class="flat" data-book="${esc(b.id)}" style="width:${108-j*8}px;${sp(b)}" aria-label="${lab(b)}">${short(b)}</button>`).join('')}</div>`
+      :`<button type="button" class="spine${it.lean?' lean':''}${hueOf(it.b.id)%3?'':' plain'}" data-book="${esc(it.b.id)}" style="width:${it.w}px;height:${128+hueOf(it.b.id)%34}px;${sp(it.b)}" aria-label="${lab(it.b)}">${it.b.format==='kindle'?'<span class="k"></span>':''}<b>${short(it.b)}</b><em>${it.b.status==='read'&&it.b.rating?'\u2605'+it.b.rating:it.b.status==='reading'&&it.b.pages?Math.round((it.b.page||0)/it.b.pages*100)+'%':''}</em></button>`).join('');
+    const d=ri%2?'':DECO[(ri/2)%DECO.length];return `<div class="sh">${ri%4===0?d+html:html+d}</div>`}).join('');
+}
+function renderBook(){
+  const b=S.books.find(x=>x.id===S.open);if(!b){closeSheets();return}
+  const st=s=>`<button type="button" data-bs="${s}" aria-pressed="${b.status===s}">${{reading:'Reading',want:'Want to read',read:'Read'}[s]}</button>`;
+  $('book-sheet').innerHTML=`<div class="grab"></div><div class="shead"><button type="button" class="cancel" id="b-del" style="color:light-dark(#c62828,#ff6961)">Delete</button><h3 id="b-title">Book</h3><button type="button" class="done" data-close>Done</button></div>
+  ${coverHTML(b,'lg')}<div class="dtitle">${esc(b.title)}</div><div class="dsub">${esc(b.author||'Unknown author')}${b.pages?' \u00b7 '+fmtN(b.pages)+' pages':''}</div>
+  <div class="seg" role="group" aria-label="Status" style="margin-bottom:18px">${st('reading')}${st('want')}${st('read')}</div>
+  <div class="group">
+    ${b.pages?`<div class="row"><span class="lb">Progress</span><input class="range" type="range" id="b-range" min="0" max="${b.pages}" value="${b.page||0}" aria-label="Current page"></div>
+    <div class="row"><label for="b-page">On page</label><input id="b-page" type="number" inputmode="numeric" min="0" max="${b.pages}" value="${b.page||0}"></div>`:''}
+    <div class="row"><label for="b-pages">Total pages</label><input id="b-pages" type="number" inputmode="numeric" min="1" value="${b.pages||''}" placeholder="Add"></div>
+    <div class="row"><span class="lb">Rating</span><div class="stars">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" class="${(b.rating||0)>=i?'on':''}" aria-label="${i} star${i>1?'s':''}">\u2605</button>`).join('')}</div></div>
+    ${b.status==='read'?`<div class="row"><label for="b-fin">Finished</label><input id="b-fin" type="date" value="${esc(b.finished||'')}"></div>`:''}
+  </div>
+  <p class="glab">Format</p>
+  <div class="seg" role="group" aria-label="Format" style="margin-bottom:18px"><button type="button" data-bf="physical" aria-pressed="${b.format==='physical'}">On my shelf</button><button type="button" data-bf="kindle" aria-pressed="${b.format==='kindle'}">Kindle</button></div>`;
+}
+
+function renderRoom(){const st=stats();$('sign-n').textContent=st.books;$('yr2').textContent=YEAR;
+  const r=S.books.filter(b=>b.status==='reading').sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+  $('nook-cap').innerHTML=r?`Reading now<b>${esc(String(r.title).replace(/\s*\(.*\)\s*$/,''))}</b>`:'Nothing on the chaise<b>Pick a book from the shelf</b>'}
+function drawLights(){const w=$('room').clientWidth||390,seg=Math.max(3,Math.round(w/130)),n=seg*5;let d='M0 4';for(let k=0;k<seg;k++){const x0=k*100/seg,x1=(k+1)*100/seg;d+=` Q${(x0+x1)/2} 34 ${x1} 4`}
+  $('wire').setAttribute('d',d);let h='';for(let k=1;k<n;k++){const x=k/n,f=(x*seg)%1;if(f<.08||f>.92)continue;const y=(4+30*2*f*(1-f))/36*40;h+=`<i class="bulb" style="left:${x*100}%;top:${y+3}px;animation-delay:${-(k%7)*.4}s"></i>`}$('bulbs').innerHTML=h}
+const relKey=r=>/^\d{4}$/.test(r||'')?r+'-12-31':(r||'9999');
+function relLabel(r){if(!r)return['Date not announced',''];if(/^\d{4}$/.test(r))return['Coming '+r,''];
+  const d=new Date(r+'T12:00:00'),now=new Date(),days=Math.ceil((d-now)/864e5),nice=d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+  if(days<=0)return['Out now','out'];return[nice+(days<=60?` \u00b7 ${days} ${days===1?'day':'days'}`:''),'']}
+function renderSoon(){const list=S.books.filter(b=>b.upcoming&&b.status==='want').sort((a,b)=>relKey(a.release).localeCompare(relKey(b.release)));
+  $('soon').innerHTML=list.length?list.map(b=>{const[l,c]=relLabel(b.release);return `<button type="button" class="card soon" data-book="${esc(b.id)}" aria-label="${esc(b.title)}, ${esc(l)}">${coverHTML(b)}<span class="info"><span class="t">${esc(String(b.title).replace(/\s*\(.*\)\s*$/,''))}</span><span class="sub">${esc(b.series||b.author||'')}</span><span class="when ${c}">${esc(l)}</span></span></button>`}).join('')
+    :`<div class="card soon" style="flex-basis:100%"><span class="info"><span class="t">No new books spotted yet</span><span class="sub">New releases in the series you follow show up here.</span></span></div>`;
+  $('soon-wrap').hidden=!list.length&&!(S.series?.follow||[]).length;
+  const f=S.series||{};const n=(f.follow||[]).length;$('soon-line').textContent=n?`Watching ${n} series for new books${f.lastCheck?' \u00b7 last checked '+new Date(f.lastCheck+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}.`:''}
+const yearOf=b=>b.upcoming?(b.release?String(b.release).slice(0,4):'Soon'):b.finished?b.finished.slice(0,4):b.before?'Before '+YEAR:b.status==='read'?'Year unknown':'';
+const badge=b=>b.upcoming?['soon','Coming soon']:b.status==='read'?['read','Read']:b.status==='reading'?['reading','Reading']:['want','TBR'];
+const vrow=b=>{const[c,l]=badge(b),y=yearOf(b);return `<button type="button" class="vrow" data-book="${esc(b.id)}" data-from="vault-sheet"><span class="vt"><b>${esc(b.title)}</b><span>${esc([b.author,b.series].filter(Boolean).join(' \u00b7 ')||'Unknown author')}</span></span><span class="badges"><span class="bdg ${c}">${l}</span>${y?`<span class="bdg">${esc(y)}</span>`:''}</span></button>`};
+function renderVault(){const q=($('vq').value||'').trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+  let list,lab;
+  if(words.length){list=S.books.filter(b=>{const h=(b.title+' '+(b.author||'')+' '+(b.series||'')).toLowerCase();return words.every(w=>h.includes(w))});
+    lab=list.length?(list.some(b=>b.status==='read')?'Yes, it\u2019s in your library':'Found it, not read yet'):'Not in your library yet'}
+  else{list=S.books.filter(b=>b.status==='read'&&!inYear(b.finished));lab=`Older reads \u00b7 ${fmtN(list.length)}`}
+  list.sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  $('v-lab').textContent=lab;const MAX=80;
+  $('v-list').innerHTML=list.slice(0,MAX).map(vrow).join('')+(list.length>MAX?`<p class="vmore">Showing ${MAX} of ${fmtN(list.length)}. Keep typing to narrow it down.</p>`:'')||`<p class="vmore">Nothing matches \u201c${esc(q)}\u201d. Try part of the title or the author\u2019s last name.</p>`}
+function openVault(){$('vq').value='';renderVault();openSheet('vault-sheet');setTimeout(()=>{if(matchMedia('(hover:hover)').matches)$('vq').focus()},350)}
+function renderTBR(){const w=S.books.filter(b=>b.status==='want'&&!b.upcoming).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  $('tbr-lab').textContent=`Want to read \u00b7 ${w.length}`;
+  $('tbr-list').innerHTML=w.map(b=>`<button type="button" class="vrow" data-book="${esc(b.id)}" data-from="tbr-sheet">${coverHTML(b)}<span class="vt"><b>${esc(b.title)}</b><span>${esc([b.author,b.series].filter(Boolean).join(' \u00b7 ')||'Unknown author')}</span></span></button>`).join('')||'<p class="vmore">Your pile is empty. Mark a book Want to read to add it.</p>'}
+function openTBR(){renderSoon();renderTBR();openSheet('tbr-sheet')}
+/* chaise avatar: mug by day, wine in the evening */
+const AVK='dash.chaise';let avMode='auto';try{avMode=localStorage.getItem(AVK)||'auto'}catch(e){}
+const avNow=()=>avMode==='auto'?((h=>h>=17||h<5)(new Date().getHours())?'evening':'day'):avMode;
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+function renderAv(anim){const img=$('av-img');if(!img)return;const m=avNow(),src='avatars/'+m+'.jpg';
+  if(!img.src.endsWith(src)){if(anim){img.classList.add('swap');setTimeout(()=>{img.src=src;img.onload=()=>img.classList.remove('swap')},250)}else img.src=src}
+  $('av-tog').innerHTML=(m==='evening'?MOON:SUN)+(avMode==='auto'?'Auto':m==='evening'?'Evening':'Day');
+  $('av-tog').setAttribute('aria-label',`Chaise: ${avMode==='auto'?'automatic, now '+m:m}. Tap to switch.`)}
+function render(){renderToday();renderShelf();renderRoom();renderSoon();renderAv();triLine();if(S.open)renderBook();if($('vault-sheet').classList.contains('on'))renderVault();if($('tbr-sheet').classList.contains('on'))renderTBR()}
+
+/* ---------- sheets ---------- */
+function openSheet(id){closeSheets(true);$(id).classList.add('on');$('veil').classList.add('on')}
+function closeSheets(keep){const back=!keep&&$('book-sheet').classList.contains('on')&&S.back;for(const s of document.querySelectorAll('.sheet.on'))s.classList.remove('on');if(!keep){$('veil').classList.remove('on');S.open=null;S.back=null;if(back){openSheet(back);if(back==='vault-sheet')renderVault();else renderTBR()}}}
+function openBook(id){S.open=id;renderBook();openSheet('book-sheet');S.open=id}
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2600)}
+
+/* ---------- routes ---------- */
+function route(){
+  const v=(location.hash||'#today').slice(1),ok=['today','shelf','notes'].includes(v)?v:'today';
+  for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id==='v-'+ok);
+  for(const a of document.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===ok),a.dataset.tab===ok&&a.setAttribute('aria-current','page');
+  if(ok==='shelf')renderShelf();
+}
+addEventListener('hashchange',route);
+let rz,lw=0;const roomRO=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{renderShelf();const w=$('room').clientWidth;if(w!==lw){lw=w;drawLights()}},120)});roomRO.observe($('shelves'));roomRO.observe($('room'));
+const CAT=['Purr. One more chapter?','The cat approves of your taste.','Mrrp. Is that a new book?','Curled up and judging your TBR pile.','Purr. Fire\u2019s warm, book\u2019s good.'];
+const TAROT=[{"name": "The Fool", "el": "Air · Uranus", "k": ["beginnings", "spontaneity", "trust", "freedom"], "up": "A fresh start with no map. The Fool steps forward with open hands, trusting the journey more than the plan. It invites curiosity and a little courage.", "rev": "Holding back out of fear, or leaping without looking. Ask whether you're being careless or just scared.", "look": "The white rose (innocence), the small bag (all you need), the little dog (instinct), and the cliff edge just ahead.", "ask": "What would I try if I didn't need to know how it ends?", "img": "m00", "arc": "Major Arcana", "sub": "Card 0 of the Major Arcana"}, {"name": "The Magician", "el": "Air · Mercury", "k": ["skill", "willpower", "focus", "manifesting"], "up": "Everything you need is already on the table. The Magician links idea and action: one hand to the sky, one to the earth. Time to use your tools on purpose.", "rev": "Scattered energy, untapped talent, or someone using charm to manipulate.", "look": "The four suit symbols on the table (cup, wand, sword, coin), the infinity sign overhead, and the wand raised high.", "ask": "Which of my skills am I underusing right now?", "img": "m01", "arc": "Major Arcana", "sub": "Card I of the Major Arcana"}, {"name": "The High Priestess", "el": "Water · Moon", "k": ["intuition", "mystery", "inner voice", "stillness"], "up": "Quiet knowing. She guards the veil between what is said and what is felt. Listen inward before you act, and let some things stay unknown for now.", "rev": "Ignoring your gut, secrets surfacing, or feeling cut off from your intuition.", "look": "The two pillars (B and J, light and dark), the veil of pomegranates, the scroll half hidden in her robe, and the crescent moon at her feet.", "ask": "What do I already know that I haven't admitted yet?", "img": "m02", "arc": "Major Arcana", "sub": "Card II of the Major Arcana"}, {"name": "The Empress", "el": "Earth · Venus", "k": ["abundance", "nurturing", "creativity", "comfort"], "up": "Lush, sensual and generous. The Empress is creativity in full bloom: growing things, caring for others, and enjoying beauty without guilt.", "rev": "Creative block, neglecting yourself, or smothering others with care.", "look": "The ripe wheat field, the flowing stream, the Venus symbol on her shield, and the crown of twelve stars.", "ask": "How can I nurture myself the way I nurture everyone else?", "img": "m03", "arc": "Major Arcana", "sub": "Card III of the Major Arcana"}, {"name": "The Emperor", "el": "Fire · Aries", "k": ["structure", "authority", "stability", "protection"], "up": "Order and steady leadership. The Emperor builds solid foundations, sets boundaries and follows through. Structure here is a gift, not a cage.", "rev": "Rigidity, control issues, or a lack of discipline.", "look": "The stone throne carved with rams, the barren mountains (hard-won ground), the armor under his robe, and the ankh scepter.", "ask": "Where would a little more structure set me free?", "img": "m04", "arc": "Major Arcana", "sub": "Card IV of the Major Arcana"}, {"name": "The Hierophant", "el": "Earth · Taurus", "k": ["tradition", "learning", "belief", "mentors"], "up": "Wisdom passed down. The Hierophant is teachers, rituals and shared beliefs. A good card for study, ceremony, and learning from those who came before.", "rev": "Questioning the rules, breaking from convention, or blind conformity.", "look": "The raised hand of blessing, the crossed keys at his feet, and the two followers kneeling before him.", "ask": "Which traditions do I keep because I love them, and which out of habit?", "img": "m05", "arc": "Major Arcana", "sub": "Card V of the Major Arcana"}, {"name": "The Lovers", "el": "Air · Gemini", "k": ["love", "harmony", "choices", "values"], "up": "Union and alignment. Beyond romance, The Lovers is about choosing what truly matches your values, and being honest with yourself and another.", "rev": "Disharmony, misaligned values, or avoiding a choice.", "look": "The angel above blessing the pair, the tree of knowledge with its serpent, the tree of flames, and the mountain between them.", "ask": "Is this choice in line with who I really am?", "img": "m06", "arc": "Major Arcana", "sub": "Card VI of the Major Arcana"}, {"name": "The Chariot", "el": "Water · Cancer", "k": ["determination", "momentum", "control", "victory"], "up": "Forward motion through sheer will. The Chariot holds two opposing forces steady and drives on. Focus and confidence win the day.", "rev": "Losing direction, being pulled two ways, or forcing things too hard.", "look": "The black and white sphinxes pulling in different directions, the starry canopy, and the driver with no reins.", "ask": "What am I steering toward, and what's pulling against me?", "img": "m07", "arc": "Major Arcana", "sub": "Card VII of the Major Arcana"}, {"name": "Strength", "el": "Fire · Leo", "k": ["courage", "compassion", "patience", "inner strength"], "up": "Gentle power. A woman calms a lion with her hands, not force. Real strength is soft, patient, and kind to your own wild parts.", "rev": "Self-doubt, low energy, or letting fear or anger take the lead.", "look": "The infinity sign over her head, her calm hands on the lion's jaw, and the garland of flowers linking them.", "ask": "Where could gentleness do more than force?", "img": "m08", "arc": "Major Arcana", "sub": "Card VIII of the Major Arcana"}, {"name": "The Hermit", "el": "Earth · Virgo", "k": ["solitude", "reflection", "wisdom", "inner guidance"], "up": "Time alone to think. The Hermit climbs away from the noise and lights the way with his own lantern. A perfect card for curling up with a book.", "rev": "Isolation that's gone too far, loneliness, or avoiding needed reflection.", "look": "The lantern holding a six-pointed star, the snowy peak, the gray cloak, and the staff for the long climb.", "ask": "What would I hear if I gave myself a quiet hour?", "img": "m09", "arc": "Major Arcana", "sub": "Card IX of the Major Arcana"}, {"name": "Wheel of Fortune", "el": "Fire · Jupiter", "k": ["cycles", "fate", "change", "luck"], "up": "The wheel turns. Fortunes rise and fall, and right now it's moving. Embrace change and trust the larger cycle you're part of.", "rev": "Bad luck, resisting change, or feeling stuck in a repeating pattern.", "look": "The letters TARO and YHVH on the wheel, the sphinx on top, the snake descending, and the four winged creatures reading books in the corners.", "ask": "What season of my life is ending, and what is beginning?", "img": "m10", "arc": "Major Arcana", "sub": "Card X of the Major Arcana"}, {"name": "Justice", "el": "Air · Libra", "k": ["fairness", "truth", "cause and effect", "clarity"], "up": "Clear-eyed truth. Justice weighs things fairly and reminds you that actions have consequences. Be honest, especially with yourself.", "rev": "Unfairness, dishonesty, or avoiding accountability.", "look": "The raised sword (clear thinking), the balanced scales, the purple veil behind her, and the one shoe peeking out (action).", "ask": "Where do I need to be more honest or more fair?", "img": "m11", "arc": "Major Arcana", "sub": "Card XI of the Major Arcana"}, {"name": "The Hanged Man", "el": "Water · Neptune", "k": ["pause", "surrender", "new perspective", "letting go"], "up": "A willing pause. Hanging upside down, he sees the world differently, and looks peaceful about it. Stop pushing and let a new view arrive.", "rev": "Stalling, resisting a needed pause, or sacrificing for nothing.", "look": "The halo around his head (insight), the calm face, the legs crossed in a figure four, and the living tree he hangs from.", "ask": "What would change if I looked at this from the opposite side?", "img": "m12", "arc": "Major Arcana", "sub": "Card XII of the Major Arcana"}, {"name": "Death", "el": "Water · Scorpio", "k": ["endings", "transformation", "transition", "release"], "up": "Rarely literal. Death is a chapter closing so a new one can open. It's the clearing that makes room for growth.", "rev": "Clinging to what's over, fear of change, or a slow, dragging ending.", "look": "The white rose on the black flag, the rising sun between two towers, and figures of every station meeting him the same way.", "ask": "What am I ready to let end?", "img": "m13", "arc": "Major Arcana", "sub": "Card XIII of the Major Arcana"}, {"name": "Temperance", "el": "Fire · Sagittarius", "k": ["balance", "patience", "moderation", "healing"], "up": "The art of blending. An angel pours water between two cups, finding the middle way. Go slow, mix gently, and trust the process.", "rev": "Excess, impatience, or life feeling out of balance.", "look": "One foot on land and one in water, the water flowing between cups, the triangle on the chest, and the path to a glowing crown.", "ask": "What in my life needs a gentler mix?", "img": "m14", "arc": "Major Arcana", "sub": "Card XIV of the Major Arcana"}, {"name": "The Devil", "el": "Earth · Capricorn", "k": ["attachment", "temptation", "shadow", "habits"], "up": "What holds you, and the chains are looser than they look. The Devil shows habits, cravings or patterns you've accepted as permanent.", "rev": "Breaking free, reclaiming power, or facing your shadow.", "look": "The loose chains around the couple's necks, the inverted pentagram, and the torch pointed downward.", "ask": "What am I telling myself I can't walk away from?", "img": "m15", "arc": "Major Arcana", "sub": "Card XV of the Major Arcana"}, {"name": "The Tower", "el": "Fire · Mars", "k": ["upheaval", "revelation", "awakening", "sudden change"], "up": "Lightning strikes what was built on shaky ground. Shocking, yes, but it clears away illusions so something truer can be built.", "rev": "Avoiding disaster, fear of change, or a slow-motion collapse.", "look": "The lightning bolt, the crown blown off the top, the falling figures, and the 22 flames (one for each Major Arcana card).", "ask": "What illusion am I ready to lose?", "img": "m16", "arc": "Major Arcana", "sub": "Card XVI of the Major Arcana"}, {"name": "The Star", "el": "Air · Aquarius", "k": ["hope", "renewal", "peace", "inspiration"], "up": "Calm after the storm. The Star pours healing water back to earth and land. Breathe out. You're being restored, and the future feels open again.", "rev": "Discouragement, lost faith, or feeling disconnected.", "look": "The large eight-pointed star with seven smaller ones, the bird in the tree, and water poured onto both land and pool.", "ask": "What gives me hope right now?", "img": "m17", "arc": "Major Arcana", "sub": "Card XVII of the Major Arcana"}, {"name": "The Moon", "el": "Water · Pisces", "k": ["dreams", "intuition", "illusion", "the unknown"], "up": "Things are hazy under moonlight. Trust your intuition and your dreams, but know not everything is as it seems yet.", "rev": "Confusion lifting, fears released, or truth coming out.", "look": "The dog and wolf howling (tame and wild), the crayfish rising from the water, the two towers, and the winding path.", "ask": "What is my intuition whispering that my mind keeps dismissing?", "img": "m18", "arc": "Major Arcana", "sub": "Card XVIII of the Major Arcana"}, {"name": "The Sun", "el": "Fire · Sun", "k": ["joy", "success", "warmth", "vitality"], "up": "Pure sunshine. Joy, clarity and confidence. Things are going well, and you're allowed to enjoy it fully.", "rev": "Temporary clouds, a dimmed mood, or joy you're holding back.", "look": "The child on the white horse, the sunflowers, the red banner, and the big smiling sun.", "ask": "What made me feel truly alive lately?", "img": "m19", "arc": "Major Arcana", "sub": "Card XIX of the Major Arcana"}, {"name": "Judgement", "el": "Fire · Pluto", "k": ["awakening", "calling", "reflection", "renewal"], "up": "A call you can't ignore. Judgement asks you to rise up, look honestly at your past, forgive it, and answer what's calling you next.", "rev": "Self-doubt, harsh self-criticism, or ignoring the call.", "look": "The angel's trumpet with its flag, the figures rising with open arms, and the mountains in the distance.", "ask": "What is calling me forward right now?", "img": "m20", "arc": "Major Arcana", "sub": "Card XX of the Major Arcana"}, {"name": "The World", "el": "Earth · Saturn", "k": ["completion", "wholeness", "achievement", "travel"], "up": "A circle closes. The World is the end of one journey and the joyful feeling of everything coming together. Celebrate before the next begins.", "rev": "Unfinished business, delays, or looking for closure.", "look": "The dancer in the laurel wreath, the two wands she holds, and the four creatures in the corners (now finished with their books).", "ask": "What have I completed that I haven't celebrated?", "img": "m21", "arc": "Major Arcana", "sub": "Card XXI of the Major Arcana"}, {"name": "Ace of Wands", "el": "Fire", "k": ["inspiration", "spark", "new passion", "potential"], "up": "A burst of creative fire. A new idea, project or passion is handed to you, ready to grow. Say yes while the energy is hot.", "rev": "Delays, a fizzled idea, or lacking the drive to start.", "look": "A hand reaching from a cloud holding a sprouting wand, with a castle far off on the hill.", "ask": "What idea keeps lighting me up?", "img": "w01", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Two of Wands", "el": "Fire", "k": ["planning", "future vision", "decisions", "bold choices"], "up": "You hold the world in your hand and look out at what could be. Time to plan your next big move instead of staying safe.", "rev": "Fear of the unknown, playing it small, or poor planning.", "look": "A man on a castle wall holding a small globe, one wand fixed to the wall and one in hand.", "ask": "What would I plan if I trusted myself more?", "img": "w02", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Three of Wands", "el": "Fire", "k": ["expansion", "foresight", "progress", "waiting for results"], "up": "Your ships are out at sea. Early efforts are paying off and the horizon is wide open. Keep looking ahead.", "rev": "Setbacks, delays, or feeling your plans haven't taken off.", "look": "A figure seen from behind watching ships cross a golden sea, three wands planted around him.", "ask": "What am I waiting on, and how can I keep moving meanwhile?", "img": "w03", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Four of Wands", "el": "Fire", "k": ["celebration", "home", "harmony", "milestones"], "up": "A happy homecoming. Celebrate a milestone, a gathering, or simply a home that feels good to be in.", "rev": "Tension at home, a canceled celebration, or feeling unwelcome.", "look": "Four wands holding a garland, two figures waving bouquets, and a castle behind them.", "ask": "What deserves a celebration in my life right now?", "img": "w04", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Five of Wands", "el": "Fire", "k": ["conflict", "competition", "friction", "clashing ideas"], "up": "Everyone waving their wands at once. Disagreement, rivalry or chaos, often more noise than real danger.", "rev": "Avoiding conflict, or tensions finally calming down.", "look": "Five young men brandishing wands in a scuffle, none clearly winning.", "ask": "Is this a real fight, or just a lot of noise?", "img": "w05", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Six of Wands", "el": "Fire", "k": ["victory", "recognition", "confidence", "success"], "up": "A public win. You've earned praise and the crowd is cheering. Let yourself enjoy being seen.", "rev": "Self-doubt, a quiet win nobody noticed, or a fall from grace.", "look": "A rider crowned with laurel on a white horse, a wreath on his raised wand, the crowd on foot.", "ask": "Where can I let myself feel proud?", "img": "w06", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Seven of Wands", "el": "Fire", "k": ["standing firm", "defense", "perseverance", "conviction"], "up": "Holding your ground. Others push back, but you have the high ground. Stand up for what you believe.", "rev": "Feeling overwhelmed, giving up, or getting defensive.", "look": "A man on a ledge fending off six wands from below, wearing mismatched shoes.", "ask": "What is worth defending for me?", "img": "w07", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Eight of Wands", "el": "Fire", "k": ["speed", "movement", "news", "momentum"], "up": "Things suddenly move fast. Messages arrive, plans take off, and the path is clear. Go with the momentum.", "rev": "Delays, frustration, or rushing too much.", "look": "Eight wands flying through an open sky over a river, with no people at all.", "ask": "What wants to move quickly in my life right now?", "img": "w08", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Nine of Wands", "el": "Fire", "k": ["resilience", "persistence", "last stretch", "boundaries"], "up": "Tired but still standing. You've been through a lot and you're nearly there. Keep going, and guard your energy.", "rev": "Exhaustion, paranoia, or being ready to quit.", "look": "A bandaged man leaning on a wand, watching warily, with eight wands behind him like a fence.", "ask": "What would help me finish strong?", "img": "w09", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Ten of Wands", "el": "Fire", "k": ["burden", "responsibility", "overload", "hard work"], "up": "Carrying too much. You took on every bundle and now you can't see where you're going. Time to set some down.", "rev": "Delegating, letting go of burdens, or collapsing under them.", "look": "A man hunched over carrying ten wands, his face hidden, walking toward a town.", "ask": "What can I put down or hand off?", "img": "w10", "arc": "Minor Arcana · Wands", "sub": "Minor Arcana, suit of Wands"}, {"name": "Page of Wands", "el": "Fire", "k": ["curiosity", "enthusiasm", "exploration", "free spirit"], "up": "An eager beginner with big ideas. A message, a new interest, or your own playful spark wants to explore.", "rev": "Scattered energy, lack of direction, or a creative block.", "look": "A young man in a tunic patterned with salamanders gazing at his wand in a desert.", "ask": "What am I curious about lately?", "img": "w11", "arc": "Minor Arcana · Wands", "sub": "Court card, suit of Wands"}, {"name": "Knight of Wands", "el": "Fire", "k": ["energy", "passion", "adventure", "impulsiveness"], "up": "Charging ahead with charm and fire. Bold action, travel, and excitement, though maybe a little reckless.", "rev": "Haste, scattered energy, or frustration with delays.", "look": "A knight on a rearing horse, his armor covered in salamanders, desert pyramids behind.", "ask": "Where could I use more boldness, and where more patience?", "img": "w12", "arc": "Minor Arcana · Wands", "sub": "Court card, suit of Wands"}, {"name": "Queen of Wands", "el": "Fire", "k": ["confidence", "warmth", "courage", "vibrancy"], "up": "Magnetic and sure of herself. The Queen of Wands is warm, bold and creative, and she lights up any room.", "rev": "Insecurity, jealousy, or burnout.", "look": "Sunflowers in her hand, lions carved on her throne, and a black cat at her feet.", "ask": "How would I act today if I felt fully confident?", "img": "w13", "arc": "Minor Arcana · Wands", "sub": "Court card, suit of Wands"}, {"name": "King of Wands", "el": "Fire", "k": ["leadership", "vision", "entrepreneur", "boldness"], "up": "A natural leader with big vision. He inspires others and turns ideas into action.", "rev": "Impulsiveness, arrogance, or high expectations that crush others.", "look": "A king leaning forward on his throne, lions and salamanders around him, a small lizard at his feet.", "ask": "What vision am I ready to lead with?", "img": "w14", "arc": "Minor Arcana · Wands", "sub": "Court card, suit of Wands"}, {"name": "Ace of Cups", "el": "Water", "k": ["new love", "emotion", "compassion", "overflowing"], "up": "Your heart opens. New love, deep feeling, or a wave of compassion pours in. Let it fill you.", "rev": "Blocked emotions, emptiness, or holding feelings in.", "look": "A hand from a cloud holding an overflowing cup, a dove dropping a wafer, and lotus flowers in the pond.", "ask": "What is my heart full of right now?", "img": "c01", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Two of Cups", "el": "Water", "k": ["partnership", "connection", "attraction", "mutual respect"], "up": "Two people meeting as equals. A loving bond, a friendship, or a real partnership forming.", "rev": "Imbalance, a breakup, or miscommunication.", "look": "Two figures exchanging cups beneath a winged lion's head over the caduceus.", "ask": "Which relationship feels most balanced to me?", "img": "c02", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Three of Cups", "el": "Water", "k": ["friendship", "celebration", "community", "joy"], "up": "Raise a glass with your people. Friendship, sisterhood and shared happiness.", "rev": "Gossip, overindulgence, or feeling left out.", "look": "Three women dancing in a circle, cups raised, with fruit and harvest at their feet.", "ask": "Who are my people, and when did I last celebrate with them?", "img": "c03", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Four of Cups", "el": "Water", "k": ["apathy", "contemplation", "missed offers", "boredom"], "up": "Sitting under a tree, unimpressed. You may be so focused on what's lacking that you miss what's being offered.", "rev": "Renewed interest, or finally accepting a new opportunity.", "look": "A man with crossed arms ignoring a cup offered by a hand from a cloud, three cups before him.", "ask": "What am I overlooking that might be a gift?", "img": "c04", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Five of Cups", "el": "Water", "k": ["grief", "loss", "regret", "disappointment"], "up": "Mourning what spilled. Sadness is real, but two cups are still standing behind you.", "rev": "Acceptance, moving on, or finding peace after loss.", "look": "A cloaked figure facing three spilled cups, two upright behind, and a bridge leading home.", "ask": "What still remains for me, even after this loss?", "img": "c05", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Six of Cups", "el": "Water", "k": ["nostalgia", "childhood", "innocence", "memories"], "up": "Sweet memories and simple kindness. Childhood, old friends, or a gentle reunion.", "rev": "Living in the past, or growing beyond old memories.", "look": "A child giving another a cup of white flowers in an old village courtyard.", "ask": "What memory feels like comfort to me?", "img": "c06", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Seven of Cups", "el": "Water", "k": ["choices", "daydreams", "illusion", "wishful thinking"], "up": "So many options floating in the clouds. Some are real, some are fantasy. Choose with clear eyes.", "rev": "Clarity, a decision made, or feeling overwhelmed by choices.", "look": "A silhouetted figure before seven cups holding a castle, jewels, a wreath, a dragon, a snake and a veiled figure.", "ask": "Which of my dreams is ready to become real?", "img": "c07", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Eight of Cups", "el": "Water", "k": ["walking away", "seeking more", "letting go", "search for meaning"], "up": "Leaving what no longer fills you. It's brave to walk away in search of something deeper.", "rev": "Fear of leaving, or drifting without purpose.", "look": "A figure with a staff walking away from stacked cups under a moon toward the mountains.", "ask": "What am I ready to walk away from?", "img": "c08", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Nine of Cups", "el": "Water", "k": ["contentment", "wishes granted", "satisfaction", "pleasure"], "up": "The wish card. You're content and comfortable, and it's okay to enjoy it.", "rev": "Smugness, or wishes that didn't bring happiness.", "look": "A satisfied man with folded arms sitting before nine cups lined up on a curved table.", "ask": "What wish has already come true for me?", "img": "c09", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Ten of Cups", "el": "Water", "k": ["happiness", "family", "harmony", "emotional fulfillment"], "up": "Happily ever after. Love, home and family in harmony under a rainbow.", "rev": "Family tension, or broken expectations of the ideal.", "look": "A couple with arms raised to a rainbow of cups, two children dancing, and a cozy home.", "ask": "What does true happiness at home look like to me?", "img": "c10", "arc": "Minor Arcana · Cups", "sub": "Minor Arcana, suit of Cups"}, {"name": "Page of Cups", "el": "Water", "k": ["creativity", "intuition", "sweet messages", "dreamy"], "up": "A gentle, imaginative soul. A creative idea or a tender message surprises you, like a fish peeking from a cup.", "rev": "Emotional immaturity, creative blocks, or ignoring intuition.", "look": "A young man in a flowered tunic looking at a fish poking out of his cup.", "ask": "What surprising idea or feeling is showing up for me?", "img": "c11", "arc": "Minor Arcana · Cups", "sub": "Court card, suit of Cups"}, {"name": "Knight of Cups", "el": "Water", "k": ["romance", "charm", "following the heart", "invitations"], "up": "The romantic dreamer. An invitation, a proposal, or a call to follow your heart.", "rev": "Moodiness, unrealistic dreams, or broken promises.", "look": "A knight riding slowly on a white horse, cup held out, wings on his helmet and heels.", "ask": "Where is my heart asking me to go?", "img": "c12", "arc": "Minor Arcana · Cups", "sub": "Court card, suit of Cups"}, {"name": "Queen of Cups", "el": "Water", "k": ["compassion", "intuition", "emotional depth", "care"], "up": "Deeply intuitive and kind. She holds space for others' feelings and trusts her inner knowing.", "rev": "Over-giving, emotional overwhelm, or neglecting your own needs.", "look": "An ornate closed cup in her hands, cherubs on her throne, and her feet at the water's edge.", "ask": "How can I care for my feelings as kindly as I care for others'?", "img": "c13", "arc": "Minor Arcana · Cups", "sub": "Court card, suit of Cups"}, {"name": "King of Cups", "el": "Water", "k": ["emotional balance", "calm", "diplomacy", "wisdom"], "up": "Calm in rough water. He feels deeply but stays steady and wise.", "rev": "Moodiness, emotional manipulation, or bottling feelings up.", "look": "A king on a throne floating on a choppy sea, a fish leaping on one side and a ship on the other.", "ask": "How can I stay calm while still feeling everything?", "img": "c14", "arc": "Minor Arcana · Cups", "sub": "Court card, suit of Cups"}, {"name": "Ace of Swords", "el": "Air", "k": ["clarity", "breakthrough", "truth", "new ideas"], "up": "A flash of mental clarity. The truth cuts through the fog and a new idea is born.", "rev": "Confusion, miscommunication, or a muddled mind.", "look": "A hand from a cloud holding an upright sword crowned with a wreath, over rugged mountains.", "ask": "What truth am I finally seeing clearly?", "img": "s01", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Two of Swords", "el": "Air", "k": ["indecision", "stalemate", "avoidance", "difficult choices"], "up": "Blindfolded and balancing two swords. You're avoiding a choice that needs to be made.", "rev": "Information overload, or finally making the decision.", "look": "A blindfolded woman holding two crossed swords, with a calm sea and crescent moon behind.", "ask": "What decision have I been putting off?", "img": "s02", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Three of Swords", "el": "Air", "k": ["heartbreak", "sorrow", "grief", "painful truth"], "up": "A heart pierced by three swords. It hurts, and that's real. Let yourself feel it so you can heal.", "rev": "Healing, forgiveness, or releasing pain.", "look": "A red heart pierced by three swords against gray storm clouds and rain.", "ask": "What hurt am I ready to let heal?", "img": "s03", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Four of Swords", "el": "Air", "k": ["rest", "recovery", "retreat", "stillness"], "up": "Rest, truly. Lie down and recover before the next battle. This pause is part of the plan.", "rev": "Restlessness, burnout, or refusing to slow down.", "look": "A knight's effigy lying in prayer on a tomb, three swords on the wall, one beneath him.", "ask": "Where do I need real rest?", "img": "s04", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Five of Swords", "el": "Air", "k": ["conflict", "hollow victory", "tension", "walking away"], "up": "Winning at a cost. Someone gathers the swords while others walk away. Is this fight worth it?", "rev": "Making amends, or moving past an old conflict.", "look": "A smirking man holding three swords while two figures walk away toward the water.", "ask": "Is being right worth what it's costing me?", "img": "s05", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Six of Swords", "el": "Air", "k": ["transition", "moving on", "calmer waters", "healing journey"], "up": "Leaving rough waters for calmer ones. A quiet, hopeful move toward better times.", "rev": "Resisting change, or unfinished business pulling you back.", "look": "A ferryman poling a boat with a cloaked woman and child, six swords standing upright in the boat.", "ask": "What am I moving toward?", "img": "s06", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Seven of Swords", "el": "Air", "k": ["strategy", "secrecy", "sneakiness", "going it alone"], "up": "Slipping away with the swords. Strategy, secrets or cutting corners. Check who's being sneaky.", "rev": "Coming clean, or getting caught.", "look": "A man tiptoeing away from a camp carrying five swords, two left behind.", "ask": "Am I being fully honest, with myself and others?", "img": "s07", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Eight of Swords", "el": "Air", "k": ["feeling trapped", "self-limiting beliefs", "helplessness", "restriction"], "up": "Bound and blindfolded, but the swords don't fully surround her. The trap is looser than it feels.", "rev": "Freedom, new perspective, or releasing limiting beliefs.", "look": "A bound, blindfolded woman among eight swords, with no ropes on her feet and a castle in the distance.", "ask": "What limit am I believing that might not be true?", "img": "s08", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Nine of Swords", "el": "Air", "k": ["anxiety", "worry", "sleepless nights", "fear"], "up": "Awake at 3 a.m. with racing thoughts. The worry is often worse than reality.", "rev": "Hope, reaching out for help, or fears easing.", "look": "A woman sitting up in bed with her face in her hands, nine swords on the dark wall.", "ask": "What worry could I share with someone I trust?", "img": "s09", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Ten of Swords", "el": "Air", "k": ["rock bottom", "endings", "release", "it's over"], "up": "The worst is over. It's dramatic, but there's sunrise on the horizon.", "rev": "Recovery, survival, or refusing to let go.", "look": "A figure lying face down with ten swords in his back, a golden dawn breaking over dark water.", "ask": "What ending is clearing the way for something new?", "img": "s10", "arc": "Minor Arcana · Swords", "sub": "Minor Arcana, suit of Swords"}, {"name": "Page of Swords", "el": "Air", "k": ["curiosity", "new ideas", "vigilance", "eager mind"], "up": "A sharp, curious mind. Questions, learning and new ideas, always alert.", "rev": "Gossip, scattered thoughts, or all talk and no action.", "look": "A young person standing on a windy hilltop with a raised sword, birds in the sky.", "ask": "What am I eager to learn?", "img": "s11", "arc": "Minor Arcana · Swords", "sub": "Court card, suit of Swords"}, {"name": "Knight of Swords", "el": "Air", "k": ["ambition", "action", "fast thinking", "determination"], "up": "Charging full speed into the wind. Driven, direct and ready to act.", "rev": "Recklessness, burnout, or rushing without a plan.", "look": "A knight galloping into a storm, sword high, trees bent and clouds racing.", "ask": "Where should I charge forward, and where should I slow down?", "img": "s12", "arc": "Minor Arcana · Swords", "sub": "Court card, suit of Swords"}, {"name": "Queen of Swords", "el": "Air", "k": ["clear boundaries", "honesty", "independence", "perception"], "up": "Clear-eyed and direct. She speaks the truth with grace and knows her own mind.", "rev": "Coldness, bitterness, or harsh words.", "look": "A queen in profile on a throne carved with butterflies, sword upright, hand extended.", "ask": "Where do I need clearer boundaries?", "img": "s13", "arc": "Minor Arcana · Swords", "sub": "Court card, suit of Swords"}, {"name": "King of Swords", "el": "Air", "k": ["intellect", "authority", "truth", "fair judgment"], "up": "Wise and fair. He makes decisions with logic and integrity.", "rev": "Manipulation, cruelty, or abuse of power.", "look": "A king facing forward with his sword tilted slightly, butterflies on his throne.", "ask": "What would a clear, fair decision look like here?", "img": "s14", "arc": "Minor Arcana · Swords", "sub": "Court card, suit of Swords"}, {"name": "Ace of Pentacles", "el": "Earth", "k": ["new opportunity", "prosperity", "manifesting", "grounded start"], "up": "A golden opportunity in the material world. A new job, money or a practical beginning.", "rev": "Missed chances, or poor planning.", "look": "A hand from a cloud offering a large pentacle over a garden with an arched hedge leading out.", "ask": "What practical opportunity is in front of me?", "img": "p01", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Two of Pentacles", "el": "Earth", "k": ["balance", "juggling", "adaptability", "priorities"], "up": "Juggling it all, maybe with a dance in your step. Stay flexible and keep your balance.", "rev": "Overwhelm, dropped balls, or too many commitments.", "look": "A young man juggling two pentacles in a figure-eight loop, ships tossing on the waves behind.", "ask": "What am I juggling, and what can I simplify?", "img": "p02", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Three of Pentacles", "el": "Earth", "k": ["teamwork", "craft", "collaboration", "learning"], "up": "Building something together. Skill, teamwork and learning from each other.", "rev": "Lack of teamwork, or sloppy work.", "look": "A stonemason on a bench in a cathedral, talking plans with a monk and an architect.", "ask": "Who could help me build what I'm working on?", "img": "p03", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Four of Pentacles", "el": "Earth", "k": ["security", "holding on", "saving", "control"], "up": "Clutching what you have. It's wise to save, but don't grip so tight that nothing can flow.", "rev": "Generosity, letting go, or overspending.", "look": "A man clutching a pentacle, one on his crown and two under his feet, with a city behind him.", "ask": "What am I holding on to out of fear?", "img": "p04", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Five of Pentacles", "el": "Earth", "k": ["hardship", "worry", "feeling left out", "need"], "up": "Struggling in the cold, but a lit window is right there. Help is closer than it feels.", "rev": "Recovery, finding help, or things improving.", "look": "Two figures, one on crutches, trudging through snow past a glowing stained glass window.", "ask": "Where could I ask for or accept help?", "img": "p05", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Six of Pentacles", "el": "Earth", "k": ["generosity", "giving and receiving", "charity", "sharing"], "up": "Giving and receiving. Share what you have, and let others give to you too.", "rev": "Strings attached, or giving too much.", "look": "A merchant holding scales while dropping coins to two kneeling people.", "ask": "Am I comfortable both giving and receiving?", "img": "p06", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Seven of Pentacles", "el": "Earth", "k": ["patience", "long-term growth", "assessment", "investment"], "up": "Pausing to check the harvest. Your efforts are growing slowly. Is it working?", "rev": "Impatience, or effort without reward.", "look": "A farmer leaning on his hoe, looking at seven pentacles growing on a green bush.", "ask": "What am I growing that needs more patience?", "img": "p07", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Eight of Pentacles", "el": "Earth", "k": ["mastery", "diligence", "skill building", "focus"], "up": "Practice, practice, practice. Steady work that builds real skill.", "rev": "Perfectionism, or lack of focus.", "look": "A craftsman carefully carving pentacles at his bench, finished ones hanging beside him.", "ask": "What skill do I want to keep practicing?", "img": "p08", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Nine of Pentacles", "el": "Earth", "k": ["independence", "luxury", "self-sufficiency", "reward"], "up": "Enjoying the garden you grew. Self-made comfort and elegant independence.", "rev": "Overworking, or depending on others.", "look": "A woman in a rich robe in a vineyard, a hooded falcon on her gloved hand.", "ask": "How can I enjoy what I've built?", "img": "p09", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Ten of Pentacles", "el": "Earth", "k": ["legacy", "family", "wealth", "long-term security"], "up": "Lasting abundance and family roots. A legacy built to last generations.", "rev": "Family disputes, or financial instability.", "look": "An old man with dogs, a couple and a child under an archway, pentacles in a tree of life pattern.", "ask": "What legacy do I want to leave?", "img": "p10", "arc": "Minor Arcana · Pentacles", "sub": "Minor Arcana, suit of Pentacles"}, {"name": "Page of Pentacles", "el": "Earth", "k": ["ambition", "study", "new skills", "diligence"], "up": "A dedicated student with a practical dream. Learning, a new job, or a careful plan.", "rev": "Procrastination, or lack of progress.", "look": "A young man in a green field gazing intently at a pentacle he holds up.", "ask": "What do I want to study or build step by step?", "img": "p11", "arc": "Minor Arcana · Pentacles", "sub": "Court card, suit of Pentacles"}, {"name": "Knight of Pentacles", "el": "Earth", "k": ["routine", "reliability", "hard work", "steady progress"], "up": "Slow and steady. The most dependable knight, finishing what he starts.", "rev": "Boredom, laziness, or being stuck in a rut.", "look": "A knight on a heavy black horse standing still in a plowed field, holding a pentacle.", "ask": "What routine is quietly helping me?", "img": "p12", "arc": "Minor Arcana · Pentacles", "sub": "Court card, suit of Pentacles"}, {"name": "Queen of Pentacles", "el": "Earth", "k": ["nurturing", "practical care", "home", "abundance"], "up": "Warm, grounded and resourceful. She makes home a haven and takes care of everyone's needs.", "rev": "Self-neglect, or work-home imbalance.", "look": "A queen in a garden with roses overhead, a rabbit at her feet, holding a pentacle in her lap.", "ask": "How can I make my home feel more nourishing?", "img": "p13", "arc": "Minor Arcana · Pentacles", "sub": "Court card, suit of Pentacles"}, {"name": "King of Pentacles", "el": "Earth", "k": ["abundance", "security", "discipline", "success"], "up": "Wealth earned with care. A steady provider who enjoys the fruits of his work.", "rev": "Greed, stubbornness, or financial carelessness.", "look": "A king in a robe covered in grapes, bull heads on his throne, a castle behind.", "ask": "What does real security mean to me?", "img": "p14", "arc": "Minor Arcana · Pentacles", "sub": "Court card, suit of Pentacles"}];
+const tarotToday=()=>hueOf('tarot'+ymd())%TAROT.length;
+function showTarot(i){const L=TAROT.length,t=TAROT[i],td=i===tarotToday();S.tarot=i;
+  $('tarot-sheet').innerHTML=`<div class="grab"></div><div class="shead"><span style="min-width:64px"></span><h3 id="t-h">${td?'Today\u2019s card':t.arc}</h3><button type="button" class="done" data-close>Done</button></div>
+  <div class="tart"><img src="cards/${t.img}.jpg" alt="${t.name}, from the 1909 Rider\u2013Waite\u2013Smith deck" decoding="async"></div>
+  <div class="dtitle" style="margin-top:0">${t.name}</div><div class="dsub">${t.sub} \u00b7 ${t.el}</div>
+  <div class="tkeys">${t.k.map(k=>`<span>${k}</span>`).join('')}</div>
+  <div class="group"><div class="tsec"><h4>Upright</h4><p>${t.up}</p></div><div class="tsec" style="border-top:1px solid var(--line)"><h4>Reversed</h4><p>${t.rev}</p></div></div>
+  <div class="group"><div class="tsec"><h4>Look for in the art</h4><p>${t.look}</p></div></div>
+  <div class="group"><div class="tsec"><h4>Ask yourself</h4><p style="font-style:italic">${t.ask}</p></div></div>
+  <div class="tnav"><button type="button" id="t-prev" aria-label="Previous card: ${TAROT[(i+L-1)%L].name}">\u2039 Previous</button><small>${i+1} / ${L}</small><button type="button" id="t-next" aria-label="Next card: ${TAROT[(i+1)%L].name}">Next \u203a</button></div>
+  <div class="tjump" role="group" aria-label="Jump to a part of the deck">${[['Major',0],['Wands',22],['Cups',36],['Swords',50],['Pentacles',64]].map(([l,x])=>`<button type="button" data-tj="${x}" aria-pressed="${i>=x&&i<x+(x?14:22)}">${l}</button>`).join('')}</div>
+  ${td?'':`<button type="button" class="big-btn" id="t-today">Back to today\u2019s card</button>`}
+  <p class="hint" style="margin:6px 16px 0;text-align:center">Art by Pamela Colman Smith from the original 1909 Rider\u2013Waite\u2013Smith deck, which is in the public domain. Your own read of a card counts too, in any deck you love.</p>`;
+  $('t-prev').onclick=()=>{showTarot((i+L-1)%L);$('tarot-sheet').scrollTop=0};$('t-next').onclick=()=>{showTarot((i+1)%L);$('tarot-sheet').scrollTop=0};
+  for(const b of $('tarot-sheet').querySelectorAll('[data-tj]'))b.onclick=()=>{showTarot(+b.dataset.tj);$('tarot-sheet').scrollTop=0};
+  if(!td)$('t-today').onclick=()=>{showTarot(tarotToday());$('tarot-sheet').scrollTop=0};
+  if(!$('tarot-sheet').classList.contains('on'))openSheet('tarot-sheet')}
+$('deck').onclick=()=>{const i=tarotToday(),t=TAROT[i];$('altar').classList.add('drawn');$('tarot-cap').innerHTML=`Today's card: <b>${t.name}</b>, ${t.k.slice(0,2).join(' and ')}. Tap to learn it.`;
+  setTimeout(()=>showTarot(i),$('altar').dataset.drawn?0:650);$('altar').dataset.drawn=1};
+$('cat').onclick=e=>{e.stopPropagation();const c=$('cat');c.classList.remove('purr');void c.offsetWidth;c.classList.add('purr');toast(CAT[Math.floor(Math.random()*CAT.length)])};
+$('fire').onclick=()=>{const f=$('fire');f.classList.add('roar');setTimeout(()=>f.classList.remove('roar'),1600);const st=stats();toast(`Cozy: ${st.books} books and ${fmtN(st.pages)} pages this year`)};
+$('chaise').onclick=()=>{const r=S.books.filter(b=>b.status==='reading').sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(r)openBook(r.id);else openTBR()};
+$('av-tog').onclick=e=>{e.stopPropagation();avMode={auto:'day',day:'evening',evening:'auto'}[avMode]||'auto';try{localStorage.setItem(AVK,avMode)}catch(x){}renderAv(true);toast(avMode==='auto'?'Auto: mug by day, wine after 5 PM':avMode==='day'?'Daytime: tea on the chaise':'Evening: a glass of red')};
+setInterval(()=>{if(avMode==='auto')renderAv(true)},60000);
+$('vault-open').onclick=openVault;$('vault-drawer').onclick=openVault;$('vq').addEventListener('input',renderVault);
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a,[data-close]');if(!t)return;
+  if(t.matches('[data-close]')){closeSheets();return}
+  if(t.dataset.go){location.hash=t.dataset.go;return}
+  if(t.dataset.tbr){openTBR();return}
+  if(t.dataset.book){S.back=t.dataset.from||null;if(t.matches('.spine,.flat')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){t.classList.add('pull');setTimeout(()=>{t.classList.remove('pull');openBook(t.dataset.book)},220)}else openBook(t.dataset.book);return}
+  if(t.dataset.inc){const b=S.books.find(x=>x.id===t.dataset.id);if(!b)return;if(!b.pages){openBook(b.id);return}setPage(b,(b.page||0)+ +t.dataset.inc);saveBook(b);render();return}
+  if(t.hasAttribute('data-add')){openAdd();return}
+  if(t.hasAttribute('data-goal')){openGoal();return}
+  if(t.dataset.note){const n=S.notes.find(x=>x.id===t.dataset.note);if(n){n.done=!n.done;saveNote(n);renderNotes()}return}
+  if(t.dataset.delnote){S.notes=S.notes.filter(x=>x.id!==t.dataset.delnote);del('notes/'+t.dataset.delnote);renderNotes();return}
+  if(t.dataset.f){S.filter=t.dataset.f;renderShelf();return}
+  if(t.dataset.m){S.fmt=t.dataset.m;renderShelf();return}
+  const b=S.books.find(x=>x.id===S.open);
+  if(b&&t.dataset.bs){const s=t.dataset.bs;if(s==='read'&&b.status!=='read'){if(b.pages)setPage(b,b.pages);b.status='read';b.finished=b.finished||ymd()}else b.status=s;saveBook(b);render();return}
+  if(b&&t.dataset.bf){b.format=t.dataset.bf;saveBook(b);render();return}
+  if(b&&t.dataset.star){const r=+t.dataset.star;b.rating=b.rating===r?0:r;saveBook(b);render();return}
+  if(b&&t.id==='b-del'){if(t.dataset.sure){S.books=S.books.filter(x=>x.id!==b.id);del('books/'+b.id);closeSheets();render();toast('Book removed')}else{t.dataset.sure=1;t.textContent='Tap to confirm'}return}
+});
+$('veil').onclick=()=>closeSheets();
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+$('book-sheet').addEventListener('input',e=>{const b=S.books.find(x=>x.id===S.open);if(!b)return;
+  if(e.target.id==='b-range'){$('b-page').value=e.target.value}
+  if(e.target.id==='b-page'&&$('b-range'))$('b-range').value=e.target.value});
+$('book-sheet').addEventListener('change',e=>{const b=S.books.find(x=>x.id===S.open);if(!b)return;const id=e.target.id;
+  if(id==='b-range'||id==='b-page'){setPage(b,+e.target.value)}
+  else if(id==='b-pages'){const p=Math.round(+e.target.value);b.pages=p>0?p:null;if(b.pages&&b.page>b.pages)b.page=b.pages}
+  else if(id==='b-fin'){b.finished=e.target.value||ymd()}else return;
+  saveBook(b);render()});
+$('fab').onclick=openAdd;
+$('goal-btn').onclick=openGoal;
+
+/* notes */
+function wireNote(form,ta,btn,tag){
+  const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(180,ta.scrollHeight)+'px';btn.disabled=!ta.value.trim()};
+  ta.addEventListener('input',fit);
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();form.requestSubmit()}});
+  form.addEventListener('submit',e=>{e.preventDefault();const text=ta.value.trim();if(!text)return;const n={id:uid(),text,at:Date.now(),done:false};if(tag&&tag.value){n.book=tag.value;S.noteBook=tag.value}else if(tag)S.noteBook='';S.notes.push(n);saveNote(n);ta.value='';fit();renderNotes();toast('Saved. It\u2019ll be on your Mac.')});
+}
+wireNote($('note-form'),$('note-text'),$('note-send'));wireNote($('note-form2'),$('note-text2'),$('note-send2'),$('note-book'));
+$('note-book').onchange=e=>{S.noteBook=e.target.value};
+$('copy-notes').onclick=async()=>{const open=S.notes.filter(n=>!n.done).sort((a,b)=>a.at-b.at);if(!open.length){toast('No open notes');return}
+  const txt=open.map(n=>'\u2022 '+n.text+(bookName(n.book)?` (${bookName(n.book)})`:'')).join('\n');try{await navigator.clipboard.writeText(txt);toast('Copied. Paste into Apple Notes.')}catch(e){toast('Copy was blocked here')}};
+
+/* goal */
+function openGoal(){$('goal-in').value=S.settings.goal||24;$('beauty-in').value=S.settings.beautyUrl||'';openSheet('goal-sheet')}
+$('goal-save').onclick=()=>{const g=Math.round(+$('goal-in').value);const u=$('beauty-in').value.trim();
+  if(u&&!/^https:\/\//i.test(u)){toast('Use a link starting with https://');return}
+  S.settings.goal=g>0?Math.min(500,g):24;S.settings.beautyUrl=u;saveSettings();closeSheets();render()};
+
+/* add */
+function segPick(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.add[key]=b.dataset.v;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);$('add-finished-g').hidden=S.add.status!=='read'})}
+segPick('add-format','format');segPick('add-status-seg','status');
+function openAdd(){$('add-status').textContent='';if(!$('add-finished').value)$('add-finished').value=ymd();openSheet('add-sheet');setTimeout(()=>{if(matchMedia('(hover:hover)').matches)$('add-title').focus()},350)}
+$('add-save').onclick=()=>{
+  const title=$('add-title').value.trim();if(!title){$('add-status').textContent='Add a title first.';$('add-title').focus();return}
+  const pages=Math.round(+$('add-pages').value)||null;
+  const b={id:uid(),title,author:$('add-author').value.trim(),pages,page:0,format:S.add.format,status:S.add.status,rating:0,log:[],added:ymd(),hue:hueOf(title)};
+  if(b.status==='read'){b.finished=$('add-finished').value||ymd();if(pages){b.page=pages;logPages(b,pages,b.finished)}}
+  S.books.push(b);saveBook(b);
+  for(const id of ['add-title','add-author','add-pages'])$(id).value='';
+  closeSheets();render();toast('Added '+title);
+};
+
+/* Claude helpers */
+let sample=null;
+async function getSample(){if(sample)return sample;try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}return sample}
+const ASK='Return only JSON: {"title": string, "author": string, "pages": integer or null}. pages is the usual page count of the common print edition; null if you are not sure. If you cannot tell which book it is, return {"title": "", "author": "", "pages": null}.';
+function fill(r){if(!r||!r.title){$('add-status').textContent='Couldn\u2019t tell which book that is. Type the title instead.';return}
+  $('add-title').value=r.title;if(r.author)$('add-author').value=r.author;if(Number.isFinite(+r.pages)&&+r.pages>0)$('add-pages').value=Math.round(+r.pages);
+  $('add-status').textContent='Filled in by Claude. Check it looks right.'}
+const fail=e=>{$('add-status').textContent=e?.code==='rate_limited'?'Claude is busy. Try again in a minute.':e?.code==='not_granted'?'Claude lookups aren\u2019t allowed here. Type it in.':'Lookup didn\u2019t work. Type it in.'};
+$('add-fill').onclick=async()=>{const t=$('add-title').value.trim();if(!t){$('add-status').textContent='Type a title, then tap again.';return}
+  const s=await getSample();if(!s){$('add-status').textContent='Claude lookups aren\u2019t available here.';return}
+  $('add-status').textContent='Looking it up\u2026';$('add-fill').disabled=true;
+  try{fill(await s.json(`Which book is this? Title as typed: "${t}". Author hint: "${$('add-author').value.trim()}". ${ASK}`,{modelTier:'default'}))}catch(e){fail(e)}finally{$('add-fill').disabled=false}};
+$('add-photo').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  const s=await getSample();if(!s){$('add-status').textContent='Photo lookup isn\u2019t available here. Type it in.';return}
+  try{const lim=await s.limits?.();if(lim&&!lim.images){$('add-status').textContent='Photo lookup isn\u2019t available here. Type it in.';return}}catch(x){}
+  $('add-status').textContent='Reading the photo\u2026';
+  try{fill(await s.json('This photo shows a book cover, spine or barcode. Identify the book. '+ASK,{images:[f],modelTier:'default'}))}catch(x){fail(x)}};
+
+/* 2026 triage */
+const undated=()=>S.books.filter(b=>b.status==='read'&&!b.finished&&!b.before);
+let triHist=[],triPick=null;
+function triLine(){const n=undated().length,y=S.books.filter(b=>b.status==='read'&&inYear(b.finished)).length;
+  $('tri-line').textContent=n?`${n} read books have no date yet. ${y} counted for ${YEAR} so far.`:`All sorted. ${y} books counted for ${YEAR}.`;$('tri-open').hidden=!n&&!y}
+function needPages(){return S.books.filter(b=>b.status==='read'&&inYear(b.finished)&&!b.pages)}
+function renderTri(){
+  const q=undated(),tot=S.books.filter(b=>b.status==='read').length,y=S.books.filter(b=>b.status==='read'&&inYear(b.finished)).length;
+  $('tri-prog').textContent=`${tot-q.length} of ${tot} sorted \u00b7 ${y} this year`;
+  $('tri-undo').style.visibility=triHist.length?'visible':'hidden';
+  const np=needPages().length;
+  const pagesBtn=np?`<button class="big-btn" type="button" id="tri-pages">Look up page counts for ${np} ${np===1?'book':'books'} with Claude</button>`:'';
+  const b=q[0];
+  if(!b){$('tri-body').innerHTML=`<div class="empty">All sorted. ${y} ${y===1?'book':'books'} counted for ${YEAR}.</div>${pagesBtn}`;return}
+  if(triPick===b.id){const cm=new Date().getMonth();
+    $('tri-body').innerHTML=`<div class="dtitle" style="font-size:17px">${esc(b.title)}</div><p class="dsub">Roughly which month did you finish it?</p>
+    <div class="chips">${MONTHS.map((m,i)=>`<button type="button" data-mon="${i+1}" class="${i===cm?'now':''}" ${i>cm?'disabled style="opacity:.35"':''}>${new Date(YEAR,i,1).toLocaleDateString(undefined,{month:'short'})}</button>`).join('')}</div>
+    <button class="big-btn" type="button" data-mon="0">Not sure</button>`;return}
+  $('tri-body').innerHTML=`${coverHTML(b,'lg')}<div class="dtitle">${esc(b.title)}</div><div class="dsub">${esc(b.author||'')}</div>
+  <div class="duo"><button class="big-btn" type="button" id="tri-no">Earlier</button><button class="big-btn acc" type="button" id="tri-yes">This year</button></div>
+  <button class="big-btn" type="button" id="tri-skip" style="background:none">Skip for now</button>${pagesBtn}`;
+}
+$('tri-open').onclick=()=>{triPick=null;renderTri();openSheet('tri-sheet')};
+$('tri-sheet').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const b=undated()[0];
+  if(t.id==='tri-undo'){const h=triHist.pop();if(h){const x=S.books.find(k=>k.id===h.id);if(x){Object.keys(x).forEach(k=>delete x[k]);Object.assign(x,h.prev);saveBook(x)}}triPick=null;render();renderTri();return}
+  if(t.id==='tri-pages'){lookupPages(t);return}
+  if(!b)return;
+  if(t.id==='tri-yes'){triPick=b.id;renderTri();return}
+  const snap=JSON.parse(JSON.stringify(b));
+  if(t.id==='tri-no'){b.before=true}
+  else if(t.id==='tri-skip'){S.books.splice(S.books.indexOf(b),1);S.books.push(b);triPick=null;renderTri();return}
+  else if(t.dataset.mon!==undefined){const m=+t.dataset.mon;b.finished=m?`${YEAR}-${pad(m)}-${m===new Date().getMonth()+1?pad(Math.min(15,new Date().getDate())):'15'}`:ymd();if(!m)b.approx=true;
+    if(b.pages){b.page=b.pages;logPages(b,b.pages,b.finished)}}
+  else return;
+  triHist.push({id:b.id,prev:snap});if(triHist.length>30)triHist.shift();triPick=null;saveBook(b);render();renderTri()});
+async function lookupPages(btn){const list=needPages().slice(0,40);if(!list.length)return;const s=await getSample();
+  if(!s){toast('Claude lookups aren\u2019t available here');return}
+  btn.disabled=true;btn.textContent='Looking up page counts\u2026';
+  try{const r=await s.json('For each book, give the usual page count of its common print edition. Return only JSON: an array of {"i": number, "pages": integer or null}, null when unsure.\n'+list.map((b,i)=>`${i}. ${b.title} by ${b.author||'unknown'}`).join('\n'),{modelTier:'default'});
+    let n=0;for(const x of (Array.isArray(r)?r:[])){const b=list[+x.i],p=Math.round(+x.pages);if(b&&p>20&&p<3000){b.pages=p;b.page=p;logPages(b,p,b.finished);saveBook(b);n++}}
+    toast(`Added page counts for ${n} books`);render();renderTri()}
+  catch(e){toast(e?.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Lookup didn\u2019t work. Try again.');btn.disabled=false;renderTri()}}
+
+/* import */
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}else f+=c}
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);return rows}
+const norm=s=>String(s||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').split(':')[0].replace(/[^a-z0-9]/g,'');
+const keyOf=(t,a)=>norm(t)+'|'+String(a||'').toLowerCase().replace(/[^a-z ]/g,'').trim().split(/\s+/).pop();
+const toDay=v=>{const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?m[1]+'-'+pad(m[2])+'-'+pad(m[3]):null};
+let writing=Promise.resolve();
+$('imp-file').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const st=$('imp-status');
+  let rows;try{rows=parseCSV(await f.text())}catch(x){st.textContent='Couldn\u2019t read that file.';return}
+  if(rows.length<2){st.textContent='That file has no books in it.';return}
+  const H=rows[0].map(x=>x.trim().toLowerCase()),col=(...n)=>{for(const k of n){const i=H.indexOf(k);if(i>=0)return i}return -1};
+  const ci={t:col('title','product name'),a:col('author','authors'),p:col('number of pages','pages'),r:col('my rating','rating'),d:col('date read','read date'),add:col('date added'),sh:col('exclusive shelf','shelf'),b:col('binding','format')};
+  if(ci.t<0){st.textContent='No Title column found. Is this the Goodreads export?';return}
+  const have=new Map(S.books.map(b=>[keyOf(b.title,b.author),b]));let added=0,updated=0;const touched=[];
+  for(const r of rows.slice(1)){const title=(r[ci.t]||'').trim();if(!title)continue;const author=ci.a>=0?(r[ci.a]||'').trim():'';
+    const shelf=(ci.sh>=0?r[ci.sh]:'read').trim().toLowerCase();const status=shelf==='currently-reading'?'reading':shelf==='to-read'?'want':'read';
+    const pages=Math.round(+(ci.p>=0?r[ci.p]:''))||null,rating=Math.max(0,Math.min(5,Math.round(+(ci.r>=0?r[ci.r]:0))||0));
+    const fin=status==='read'?toDay(ci.d>=0?r[ci.d]:''):null,kindle=/kindle/i.test(ci.b>=0?r[ci.b]:'');
+    const ex=have.get(keyOf(title,author));
+    if(ex){let ch=false;if(!ex.pages&&pages){ex.pages=pages;ch=true}if(!ex.rating&&rating){ex.rating=rating;ch=true}
+      if(status==='read'&&ex.status!=='read'){ex.status='read';ch=true}
+      if(fin&&!ex.finished){ex.finished=fin;ch=true;if(ex.pages&&!(ex.log||[]).length){ex.page=ex.pages;logPages(ex,ex.pages,fin)}}
+      if(ch){updated++;touched.push(ex)}continue}
+    const b={id:uid(),title,author,pages,page:0,format:kindle?'kindle':'physical',status,rating,log:[],added:toDay(ci.add>=0?r[ci.add]:'')||ymd(),hue:hueOf(title),src:'goodreads'};
+    if(status==='read'){b.finished=fin;if(pages){b.page=pages;if(fin)logPages(b,pages,fin)}}
+    S.books.push(b);have.set(keyOf(title,author),b);touched.push(b);added++}
+  render();st.textContent=`Saving ${touched.length} books\u2026`;
+  let i=0;for(const b of touched){b.updated=Date.now();const data=JSON.parse(JSON.stringify(b));
+    if(local||!db){i++;continue}
+    writing=writing.then(()=>db.doc('books/'+b.id).set(data)).then(()=>{i++;if(i%10===0)st.textContent=`Saving ${i} of ${touched.length}\u2026`}).catch(()=>{})}
+  if(local||!db)saveLocal();await writing;
+  st.textContent=`Done: ${added} added, ${updated} updated. Books marked Kindle came from Kindle editions; tap any spine to fix its format.`;toast(`Imported ${added} books`)};
+
+/* export */
+addEventListener('claude:export',e=>e.detail.setRows('#shelves',S.books.map(b=>({Title:b.title,Author:b.author||'',Status:b.status,Format:b.format==='kindle'?'Kindle':'Physical',Pages:b.pages||'',Page:b.page||0,Rating:b.rating||'',Finished:b.finished||''}))));
+
+/* ---------- boot ---------- */
+route();render();
+(async()=>{
+  let timer=setTimeout(()=>{$('banner').textContent='Still loading your books\u2026'},10000);
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);local=true;loadLocal();$('banner').textContent='Saving on this device only for now.';render();return}
+  const fresh={};
+  const done=k=>snap=>{if(!snap.metadata?.fromCache){fresh[k]=1;if(fresh.b&&fresh.n){clearTimeout(timer);$('banner').textContent=''}}};
+  db.collection('books').onSnapshot(s=>{S.books=s.docs.map(d=>({...JSON.parse(JSON.stringify(d.data())),id:d.id}));done('b')(s);render()},()=>{$('banner').textContent='Your books couldn\u2019t load. Reopen the page later.'});
+  db.collection('notes').onSnapshot(s=>{S.notes=s.docs.map(d=>({...d.data(),id:d.id}));done('n')(s);renderNotes()},()=>{});
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists)S.settings={...S.settings,...s.data()};render()},()=>{});
+  db.doc('settings/series').onSnapshot(s=>{S.series=s.exists?s.data():null;renderSoon()},()=>{});
+})();
+// Calendar: the coming week from Google Calendar (her calendar + family calendars), read live with her own sign-in.
+const CALS=[];
+const CAL={ev:{},err:null};
+const p2=n=>String(n).padStart(2,'0'),locISO=x=>x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())+'T00:00:00';
+const dayNum=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d).getTime()};
+function renderCal(){
+  const list=$('cal-list'),msg=$('cal-msg');if(!list)return;
+  const now=Date.now(),t0=new Date();t0.setHours(0,0,0,0);const today=t0.getTime(),DAYMS=864e5,seen=new Set(),rows=[];
+  for(const evs of Object.values(CAL.ev))for(const e of evs){
+    if(!e||e.status==='cancelled'||!/^default$/i.test(e.eventType||'default')||e.attendees?.some?.(a=>a?.self&&a.responseStatus==='declined'))continue;
+    const all=!!e.start?.date,a=all?dayNum(e.start.date):Date.parse(e.start?.dateTime),b=all?dayNum(e.end?.date):Date.parse(e.end?.dateTime);
+    if(!isFinite(a)||!isFinite(b)||b<=now&&!all||all&&b<=today)continue;
+    const k=(e.summary||'')+'|'+a;if(seen.has(k))continue;seen.add(k);rows.push({t:e.summary||'Busy',all,a,b});
+  }
+  rows.sort((x,y)=>Math.max(x.a,today)-Math.max(y.a,today)||(x.all?0:1)-(y.all?0:1)||x.a-y.a);
+  const dayName=d=>d===today?'Today':d===today+DAYMS?'Tomorrow':new Date(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const when=r=>{if(r.all){const last=r.b-DAYMS;return r.a<today&&last>today?'Until '+new Date(last).toLocaleDateString(undefined,{month:'short',day:'numeric'}):dayName(Math.max(r.a,today))}
+    const d=new Date(r.a);d.setHours(0,0,0,0);return (r.a<=now?'Now':dayName(Math.max(d.getTime(),today))+' '+new Date(r.a).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))};
+  list.innerHTML=rows.slice(0,7).map(r=>`<li><span class="t">${esc(r.t)}</span><span class="w">${esc(when(r))}</span></li>`).join('');
+  const got=Object.keys(CAL.ev).length;
+  msg.textContent=rows.length?(rows.length>7?(rows.length-7)+' more this week':''):got?'Nothing on your calendar this week.':CAL.err?'Your calendar couldn\u2019t load. Check Google Calendar in Claude\u2019s connectors.':'Loading your week\u2026';
+  msg.style.display=msg.textContent?'':'none';
+}
+(async()=>{
+  let mcp=null;try{mcp=await window.claude?.use?.('mcp')}catch(e){}
+  if(!mcp){$('cal-msg').textContent='Open this page in Claude to see your calendar.';return}
+  const d=new Date(),end=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7);
+  for(const calendarId of CALS){
+    try{mcp.watchTool('Google Calendar','list_events',{calendarId,startTime:locISO(d),endTime:locISO(end),orderBy:'startTime',pageSize:25},ev=>{
+      if(ev?.type==='data'){const pl=ev.result?.payload;CAL.ev[calendarId]=Array.isArray(pl?.events)?pl.events:[];renderCal()}
+      else if(ev?.type==='error'){CAL.err=ev.error?.code||'error';if(/denied|authz|forbidden/i.test(String(CAL.err)))delete CAL.ev[calendarId];renderCal()}
+    },{refetchInterval:24*3600000})}catch(e){CAL.err='error';renderCal()}
+  }
+})();
+}
+</script>
+</body>
+</html>
